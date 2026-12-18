@@ -177,6 +177,10 @@ export default function App() {
   };
 
   const changeCameraMode = (mode: CameraMode): void => {
+    if (mode === 'pan') {
+      setFollow(false);
+      rendererRef.current?.setFollow(false);
+    }
     setCameraMode(mode);
     rendererRef.current?.setCameraMode(mode);
   };
@@ -497,8 +501,12 @@ export default function App() {
 
         <div className="map-caption" aria-live="polite">
           <span className="map-name">{status?.map_id ?? 'Map'}</span>
-          <span>Drag to orbit</span>
-          <span>Right drag to pan</span>
+          <span data-testid="camera-mouse-primary">
+            {cameraMode === 'orbit' ? 'Drag to orbit' : 'Drag to pan'}
+          </span>
+          <span data-testid="camera-mouse-secondary">
+            {cameraMode === 'orbit' ? 'Right drag to pan' : 'Right drag to orbit'}
+          </span>
           <span>Scroll to zoom</span>
         </div>
 

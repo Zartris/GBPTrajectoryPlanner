@@ -157,6 +157,7 @@ export class FleetRenderer {
 
   setCameraMode(mode: CameraMode): void {
     this.cameraMode = mode;
+    if (mode === 'pan') this.follow = false;
     this.controls.mouseButtons.LEFT = mode === 'orbit' ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     this.controls.mouseButtons.RIGHT = mode === 'orbit' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
   }
@@ -199,8 +200,12 @@ export class FleetRenderer {
   resetCamera(): void {
     this.follow = false;
     this.setCameraMode('orbit');
+    const enableDamping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
     this.camera.up.set(0, 1, 0);
     this.frameMap();
+    this.controls.enableDamping = enableDamping;
   }
 
   dispose(): void {

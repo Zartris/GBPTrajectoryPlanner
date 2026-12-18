@@ -167,6 +167,65 @@ try {
 
   const resetBaseline = await page.evaluate(() => window.__gbpViewer.camera());
   const canvas = page.getByTestId('fleet-canvas');
+  const canvasBox = await canvas.boundingBox();
+  if (!canvasBox) throw new Error('Fleet canvas has no bounding box');
+  const dragX = canvasBox.x + canvasBox.width * 0.55;
+  const dragY = canvasBox.y + canvasBox.height * 0.52;
+
+  await page.getByTestId('camera-follow').click();
+  await page.waitForFunction(() => window.__gbpViewer.camera().following);
+  await page.getByTestId('camera-mode').click();
+  await page.waitForFunction(
+    () => window.__gbpViewer.camera().mode === 'pan'
+      && !window.__gbpViewer.camera().following,
+  );
+  if (await page.getByTestId('camera-follow').getAttribute('aria-pressed') !== 'false') {
+    throw new Error('Switching to Pan did not exit follow mode');
+  }
+  if (await page.getByTestId('camera-mouse-primary').textContent() !== 'Drag to pan') {
+    throw new Error('Pan mode did not update the primary mouse caption');
+  }
+  if (await page.getByTestId('camera-mouse-secondary').textContent() !== 'Right drag to orbit') {
+    throw new Error('Pan mode did not update the secondary mouse caption');
+  }
+
+  const beforeMousePan = await page.evaluate(() => window.__gbpViewer.camera());
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down({ button: 'left' });
+  await page.mouse.move(dragX + 70, dragY + 35, { steps: 8 });
+  await page.mouse.up({ button: 'left' });
+  await page.waitForFunction(
+    (target) => {
+      const next = window.__gbpViewer.camera().target;
+      return Math.hypot(next[0] - target[0], next[1] - target[1], next[2] - target[2]) > 0.001;
+    },
+    beforeMousePan.target,
+  );
+
+  const beforePanKey = await page.evaluate(() => window.__gbpViewer.camera());
+  await canvas.focus();
+  await page.keyboard.press('d');
+  await page.waitForFunction(
+    (target) => {
+      const next = window.__gbpViewer.camera().target;
+      return Math.hypot(next[0] - target[0], next[1] - target[1], next[2] - target[2]) > 0.001;
+    },
+    beforePanKey.target,
+  );
+  result.actions.push('pan-mode-exits-follow-and-pans');
+
+  await page.getByTestId('camera-mode').click();
+  await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'orbit');
+  if (await page.getByTestId('camera-mouse-primary').textContent() !== 'Drag to orbit') {
+    throw new Error('Orbit mode did not restore the primary mouse caption');
+  }
+  if (await page.getByTestId('camera-mouse-secondary').textContent() !== 'Right drag to pan') {
+    throw new Error('Orbit mode did not restore the secondary mouse caption');
+  }
+  await page.getByTestId('camera-reset').click();
+  await page.waitForTimeout(100);
+  result.actions.push('camera-caption-follows-mode');
+
   await canvas.focus();
   await page.keyboard.press('c');
   await page.waitForFunction(
@@ -200,6 +259,8 @@ try {
   }
   result.actions.push('ignore-camera-keypress-in-form-control');
 
+  await page.getByTestId('robot-select-0').click();
+  await page.getByTestId('robot-panel-0').waitFor();
   await canvas.focus();
   await page.keyboard.press('Tab');
   await page.waitForFunction(
@@ -240,6 +301,12 @@ try {
   );
   result.actions.push('keypress-pan-wasd-arrow');
 
+  await page.keyboard.press('c');
+  await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'orbit');
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down({ button: 'left' });
+  await page.mouse.move(dragX + 85, dragY + 30, { steps: 3 });
+  await page.mouse.up({ button: 'left' });
   await page.keyboard.press('r');
   await page.waitForFunction(
     (baseline) => {
@@ -252,13 +319,29 @@ try {
     },
     resetBaseline,
   );
-  const resetByKeyboard = await page.evaluate(() => window.__gbpViewer.camera());
+  const resetImmediately = await page.evaluate(() => window.__gbpViewer.camera());
+  await page.waitForTimeout(500);
+  const resetAfterDamping = await page.evaluate(() => window.__gbpViewer.camera());
+  if (
+    resetAfterDamping.position.some(
+      (value, index) => Math.abs(value - resetBaseline.position[index]) >= 0.001,
+    )
+    || resetAfterDamping.target.some(
+      (value, index) => Math.abs(value - resetBaseline.target[index]) >= 0.001,
+    )
+    || resetAfterDamping.up.some(
+      (value, index) => Math.abs(value - resetBaseline.up[index]) >= 0.001,
+    )
+  ) {
+    throw new Error('Camera reset drifted after OrbitControls damping settled');
+  }
   result.keyboard = {
     resetBaseline,
     modeAfterFormFocus,
-    resetByKeyboard,
+    resetImmediately,
+    resetAfterDamping,
   };
-  result.actions.push('keypress-camera-reset');
+  result.actions.push('keypress-reset-immediately-after-drag');
 
   if (consoleErrors.length > 0) throw new Error(`Browser console errors: ${consoleErrors.join('; ')}`);
   if (pageErrors.length > 0) throw new Error(`Browser page errors: ${pageErrors.join('; ')}`);
