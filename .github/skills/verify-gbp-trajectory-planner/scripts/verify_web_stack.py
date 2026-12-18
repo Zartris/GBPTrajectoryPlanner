@@ -225,6 +225,7 @@ def doctor(args: argparse.Namespace) -> int:
 
 def browser_environment() -> dict[str, str]:
     env = os.environ.copy()
+    env["GBP_REPO_ROOT"] = str(REPO)
     if env.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE"):
         return env
     cache = Path.home() / ".cache/ms-playwright"
@@ -234,7 +235,7 @@ def browser_environment() -> dict[str, str]:
     return env
 
 
-def drive_pause_resume(args: argparse.Namespace) -> int:
+def drive_features(args: argparse.Namespace) -> int:
     run_dir = resolve(args.run_dir)
     launch_data = load_launch(run_dir)
     node = shutil.which("node")
@@ -243,7 +244,10 @@ def drive_pause_resume(args: argparse.Namespace) -> int:
     result = subprocess.run(
         [
             node,
-            str(WEB_VIEWER / "scripts/verify-viewer.mjs"),
+            str(
+                REPO
+                / ".github/skills/verify-gbp-trajectory-planner/scripts/verify_all_features.mjs"
+            ),
             "--url",
             launch_data["viewer_url"],
             "--output",
@@ -258,7 +262,7 @@ def drive_pause_resume(args: argparse.Namespace) -> int:
     (run_dir / "browser.log").write_text(result.stdout)
     if result.returncode != 0:
         raise RuntimeError(f"browser journey failed; see {run_dir / 'browser.log'}")
-    journey = read_json(run_dir / "browser-journey.json")
+    journey = read_json(run_dir / "all-features.json")
     write_json(run_dir / "drive-pause-resume.json", journey)
     simulator_log = (run_dir / "simulator.log").read_text()
     if "simulation PAUSED" not in simulator_log or "simulation RESUMED" not in simulator_log:
@@ -316,9 +320,13 @@ def parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument("--run-dir", required=True)
     doctor_parser.set_defaults(handler=doctor)
 
-    drive_parser = subcommands.add_parser("drive-pause-resume")
+    drive_parser = subcommands.add_parser("drive-features")
     drive_parser.add_argument("--run-dir", required=True)
-    drive_parser.set_defaults(handler=drive_pause_resume)
+    drive_parser.set_defaults(handler=drive_features)
+
+    compatibility_parser = subcommands.add_parser("drive-pause-resume")
+    compatibility_parser.add_argument("--run-dir", required=True)
+    compatibility_parser.set_defaults(handler=drive_features)
 
     cleanup_parser = subcommands.add_parser("cleanup")
     cleanup_parser.add_argument("--run-dir", required=True)

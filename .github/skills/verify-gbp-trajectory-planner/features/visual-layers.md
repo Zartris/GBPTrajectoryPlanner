@@ -19,10 +19,12 @@ Preconditions:
 - The browser viewer is rendered and the map and robots are visible.
 - Capture the baseline `viewer.png`.
 
-- **Toggle one layer.** Click `layer-factors`. Its `aria-pressed` value must change.
-- **Restore.** Click the same button again. Its state must match the baseline.
-- **Proof.** Run the browser helper and retain the journey action, state delta, and screenshots.
+- **Pause.** Pause the simulation first so moving robots cannot create unrelated pixel changes.
+- **Toggle every layer.** For `track`, `nodes`, `robots`, `paths`, `beliefs`, `factors`, and `grid`, capture the canvas enabled and disabled.
+- **Restore.** Click each control again and require `aria-pressed="true"`.
+- **Proof.** Run `drive-features` and retain the enabled/disabled screenshots and unequal SHA-256 hashes under `layers/`.
 
 ## Gotchas
 
 - A control-state change alone does not prove rendered visibility. Pair it with a screenshot or renderer assertion.
+- A layer with no geometry in the current scenario cannot prove a rendered delta. Record that as an unmet scenario precondition.

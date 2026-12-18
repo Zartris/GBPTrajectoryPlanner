@@ -10,7 +10,7 @@ Live fleet telemetry connects the browser viewer to the simulator and turns each
 
 ## How to get to it (user POV)
 
-- Start the verified stack with the merge scenario, then open the viewer URL from `launch.json`.
+- Launch the verified stack with the merge scenario and require `doctor` before opening the viewer URL from `launch.json`.
 - Read `robot-select-0` and `robot-select-1`.
 - Select either robot to open its inspector.
 
@@ -23,11 +23,11 @@ Preconditions:
 
 - **Connect.** Launch the owned stack. `simulator.log` contains `viewer connected`.
 - **Identify.** Run `doctor`. It reports the merge scenario and two robots.
-- **Observe motion.** Run `drive-pause-resume`. Its `before` snapshot and `resumed` snapshot must contain different robot positions.
-- **Proof.** The same run has `doctor.json`, `viewer.log`, `browser-journey.json`, and a non-empty `viewer.png`.
+- **Observe motion.** Run `drive-features`. Its `live-fleet-telemetry` result must contain both IDs, `source: Simulated`, and separate robot samples whose position and velocity both changed.
+- **Proof.** The same run has `doctor.json`, `viewer.log`, `all-features.json`, and a non-empty `viewer-live.png`.
 
 ## Gotchas
 
 - A listening TCP port is not usable readiness. Browser proof requires two robot states in the same rendered run.
-- The viewer can reconnect after a late simulator start. Use `connection-health`, not an initial connection line.
+- The WebSocket reconnects after a late simulator start. `/api/status` and `/api/map` are fetched once during page load, so a failed initial API load is not healed by WebSocket reconnect.
 - `source` in the production JSON distinguishes this simulator journey from the hardware bridge path.

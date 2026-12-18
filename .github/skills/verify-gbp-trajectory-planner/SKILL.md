@@ -48,14 +48,14 @@ Doctor fails unless every recorded PID belongs to the expected command line, the
 
 ## Drive
 
-Run the mapped journey:
+Run every mapped feature on one browser session:
 
 ```bash
-rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py drive-pause-resume \
+rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py drive-features \
   --run-dir "$RUN_DIR"
 ```
 
-This opens the real browser viewer with Playwright. It selects a robot, clicks the layer and camera controls, clicks **Pause**, proves that telemetry stays unchanged during a quiet window, clicks **Resume**, and proves that robot position changes. It also captures browser screenshots and WebSocket frame counts.
+This opens the real browser viewer with Playwright. It verifies live robot identification and motion, active inter-robot factors, pause and resume, rendered deltas for every layer, and camera presets, orbit, pan, follow, and reset. It keeps one browser and one production simulator session for the full drive. `drive-pause-resume` remains as a compatibility alias for the same complete feature pass.
 
 For a journey not represented by the helper, use the exact observable recipe in its feature file. Production WebSocket is the stable service handle. Stable browser handles use the documented `data-testid` values in `web-viewer/src/App.tsx`.
 
@@ -68,12 +68,15 @@ Persist proof under the owned run directory:
 - `doctor.json`: process, API, and scenario checks;
 - `simulator.log`: scenario, robot, collision-monitor, pause, and resume observations;
 - `viewer.log`: Vite preview output;
-- `viewer.png`: rendered browser view with the map and two robots;
+- `viewer-live.png`: rendered browser view with the map and two robots;
+- `viewer-paused.png`: rendered browser view during the raw quiet window;
 - `viewer-resumed.png`: rendered browser view after resume;
-- `browser-journey.json`: controls, quiet window, telemetry, WebSocket frames, and browser errors;
-- `drive-pause-resume.json`: the browser journey retained under the existing action name.
+- `all-features.json`: per-feature actions, render hashes, telemetry, WebSocket frames, and browser errors;
+- `drive-pause-resume.json`: the same complete journey retained under the compatibility action name;
+- `layers/`: canvas screenshots for each enabled and disabled layer;
+- `camera/`: canvas screenshots for each camera action.
 
-Proof must include the action and resulting state. For telemetry, retain sampled messages rather than only log text. For mutations, independently observe the changed stream. A paused stream must stop producing `RobotStateMsg`; resumed state must show a changed `position_s`. Do not substitute unit tests or internal setters for the production journey. If a feature cannot satisfy its precondition, record the attempted command and unmet condition in that feature's `Gotchas`; do not relabel another entry point as success.
+Proof must include the action and resulting state. For telemetry, retain sampled messages rather than only log text. For mutations, independently observe the changed stream. A paused stream must stop producing `RobotStateMsg`; resumed state must change the robot's 3D position. Do not substitute unit tests or internal setters for the production journey. If a feature cannot satisfy its precondition, record the attempted command and unmet condition in that feature's `Gotchas`; do not relabel another entry point as success.
 
 ## Cleanup
 
@@ -88,7 +91,7 @@ Cleanup validates each stored PID and command line before sending a termination 
 
 ## Helpers
 
-`scripts/verify_web_stack.py` is the maintained harness. It uses Python's standard library around the real simulator and `web-viewer/scripts/verify-viewer.mjs`. Each run uses its own ports and evidence directory.
+`scripts/verify_web_stack.py` is the maintained harness. It uses Python's standard library around the real simulator and the skill-owned `scripts/verify_all_features.mjs` browser driver. Each run uses its own ports and evidence directory.
 
 To record an annotated demonstration after `doctor`, run:
 

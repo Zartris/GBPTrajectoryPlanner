@@ -6,6 +6,7 @@ Read this index before driving the app. Then follow the matching feature file as
 
 - Work from the repository root.
 - Build and launch an owned stack with `scripts/verify_web_stack.py launch`.
+- Drive all current features with one `drive-features` invocation.
 - Use `config/scenarios/merge.toml` unless a feature explicitly names another scenario.
 - Require doctor success before a journey.
 - Use a unique `--port` and `RUN_DIR`; never share or double-drive another run.
@@ -20,9 +21,9 @@ Read this index before driving the app. Then follow the matching feature file as
 
 ## Proof and skip reporting
 
-- WebSocket proof contains real serialized `RobotStateMsg` values.
-- Render proof contains `viewer.png`, the viewer log, browser journey JSON, and robot telemetry from the same run.
-- Pause proof observes absence of broadcasts during pause, then movement after resume.
+- WebSocket proof contains outgoing commands plus independent raw serialized `RobotStateMsg` observations.
+- Render proof contains `viewer-live.png`, `viewer-paused.png`, the viewer log, `all-features.json`, and robot telemetry from the same run.
+- Pause proof observes absence of raw state broadcasts during pause, then changed 3D position after resume.
 - Collision proof requires a positive `ir_factor_count` and sampled distance, not just a route description.
 - Report an unmet map precondition as a failure and document the reason in the feature's `Gotchas`.
 
