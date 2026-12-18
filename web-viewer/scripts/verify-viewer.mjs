@@ -51,6 +51,35 @@ try {
   await page.waitForFunction(() => window.__gbpViewer?.ready() === true);
   result.actions.push('wait-for-production-telemetry');
 
+  await page.getByTestId('state-logger-enabled').check();
+  await page.waitForFunction(() => {
+    const saved = localStorage.getItem('gbp-viewer-addons-v1');
+    if (!saved) return false;
+    const parsed = JSON.parse(saved);
+    return parsed.stateChangeLogger?.enabled === true;
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-testid="viewer-root"][data-ready="true"]').waitFor({ timeout: 20_000 });
+  await page.waitForFunction(
+    () => window.__gbpViewer
+      .snapshot()
+      .logs
+      .some((entry) => (
+        entry.source === 'state'
+        && entry.details?.change === 'connected'
+      )),
+    undefined,
+    { timeout: 12_000 },
+  );
+  const stateLog = await page.evaluate(() => window.__gbpViewer
+    .snapshot()
+    .logs
+    .find((entry) => entry.source === 'state' && entry.details?.change === 'connected')
+    ?? null);
+  if (!stateLog) throw new Error('State-change logger did not record production robot connection');
+  result.stateLog = stateLog;
+  result.actions.push('state-change-connected-log');
+
   const before = await page.evaluate(() => window.__gbpViewer.snapshot());
   if (!Array.isArray(before.robots) || before.robots.length < 2) {
     throw new Error(`Expected at least two robots, received ${before.robots?.length ?? 0}`);
@@ -90,6 +119,114 @@ try {
   if (!orientationProof) throw new Error('No uphill robot orientation was observed');
   result.orientation = orientationProof;
   result.actions.push('uphill-pitch');
+
+  const screenshotDownloadPromise = page.waitForEvent('download');
+  await page.getByTestId('screenshot-capture').click();
+  const screenshotDownload = await screenshotDownloadPromise;
+  const screenshotPath = path.join(output, 'manual-webgl-viewer.png');
+  await screenshotDownload.saveAs(screenshotPath);
+  const screenshot = await fs.readFile(screenshotPath);
+  const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (screenshot.length < 1_000 || !screenshot.subarray(0, 8).equals(pngSignature)) {
+    throw new Error(`Manual WebGL download is not a non-empty PNG (${screenshot.length} bytes)`);
+  }
+  result.manualScreenshot = {
+    suggestedFilename: screenshotDownload.suggestedFilename(),
+    path: screenshotPath,
+    bytes: screenshot.length,
+  };
+  result.actions.push('manual-webgl-screenshot-download');
+
+  await page.getByTestId('screenshot-delay').fill('0.2');
+  await page.getByTestId('screenshot-filename').fill('gbp-delayed.png');
+  const delayedDownloadPromise = page.waitForEvent('download', { timeout: 5_000 });
+  await page.getByTestId('screenshot-schedule').click();
+  const delayedDownload = await delayedDownloadPromise;
+  const delayedScreenshotPath = path.join(output, 'delayed-webgl-viewer.png');
+  await delayedDownload.saveAs(delayedScreenshotPath);
+  const delayedScreenshot = await fs.readFile(delayedScreenshotPath);
+  if (
+    delayedScreenshot.length < 1_000
+    || !delayedScreenshot.subarray(0, 8).equals(pngSignature)
+  ) {
+    throw new Error(
+      `Delayed WebGL download is not a non-empty PNG (${delayedScreenshot.length} bytes)`,
+    );
+  }
+  result.delayedScreenshot = {
+    suggestedFilename: delayedDownload.suggestedFilename(),
+    path: delayedScreenshotPath,
+    bytes: delayedScreenshot.length,
+  };
+  result.actions.push('delayed-webgl-screenshot-download');
+
+  await page.getByTestId('debug-monitor-enabled').check();
+  await page.getByTestId('debug-monitor-interval').fill('0.5');
+  await page.getByTestId('debug-monitor-threshold').fill('2');
+  await page.waitForFunction(
+    () => window.__gbpViewer
+      .snapshot()
+      .logs
+      .some((entry) => (
+        entry.source === 'debug'
+        && Array.isArray(entry.details?.robots)
+        && entry.details.robots.length >= 2
+      )),
+    undefined,
+    { timeout: 3_000 },
+  );
+  const debugLog = await page.evaluate(() => window.__gbpViewer
+    .snapshot()
+    .logs
+    .find((entry) => entry.source === 'debug' && Array.isArray(entry.details?.robots))
+    ?? null);
+  if (!debugLog) throw new Error('Debug monitor did not record production robot telemetry');
+  result.debugLog = debugLog;
+  result.actions.push('debug-monitor-production-log');
+
+  const proximityDownloadPromise = page.waitForEvent('download', { timeout: 12_000 });
+  await page.getByTestId('proximity-screenshot-enabled').check();
+  const proximityDownload = await proximityDownloadPromise;
+  await page.getByTestId('proximity-screenshot-enabled').uncheck();
+  const proximityScreenshotPath = path.join(output, 'proximity-webgl-viewer.png');
+  await proximityDownload.saveAs(proximityScreenshotPath);
+  const proximityScreenshot = await fs.readFile(proximityScreenshotPath);
+  if (
+    proximityScreenshot.length < 1_000
+    || !proximityScreenshot.subarray(0, 8).equals(pngSignature)
+  ) {
+    throw new Error(
+      `Proximity WebGL download is not a non-empty PNG (${proximityScreenshot.length} bytes)`,
+    );
+  }
+  result.proximityScreenshot = {
+    suggestedFilename: proximityDownload.suggestedFilename(),
+    path: proximityScreenshotPath,
+    bytes: proximityScreenshot.length,
+  };
+  result.actions.push('proximity-webgl-screenshot-download');
+
+  const logDownloadPromise = page.waitForEvent('download', {
+    predicate: (download) => download.suggestedFilename().endsWith('.json'),
+  });
+  await page.getByTestId('addon-log-export').click();
+  const logDownload = await logDownloadPromise;
+  const logExportPath = path.join(output, 'addon-events.json');
+  await logDownload.saveAs(logExportPath);
+  const logExport = JSON.parse(await fs.readFile(logExportPath, 'utf8'));
+  if (
+    !Array.isArray(logExport.entries)
+    || !logExport.entries.some((entry) => entry.source === 'state')
+    || !logExport.entries.some((entry) => entry.source === 'debug')
+  ) {
+    throw new Error('Exported event log is missing state/debug entries');
+  }
+  result.logExport = {
+    suggestedFilename: logDownload.suggestedFilename(),
+    path: logExportPath,
+    entries: logExport.entries.length,
+  };
+  result.actions.push('export-event-log');
 
   const selectedBeforePause = await page.evaluate(() => {
     const snapshot = window.__gbpViewer.snapshot();

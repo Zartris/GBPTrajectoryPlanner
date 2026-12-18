@@ -83,6 +83,34 @@ export interface RobotOrientation {
   roll: number;
 }
 
+export type ViewerLogLevel = 'info' | 'warn' | 'error';
+export type ViewerLogSource = 'debug' | 'proximity' | 'screenshot' | 'state' | 'system';
+
+export interface ViewerLogEntry {
+  id: number;
+  timestamp: number;
+  level: ViewerLogLevel;
+  source: ViewerLogSource;
+  message: string;
+  details?: unknown;
+}
+
+export type TelemetryEvent =
+  | { type: 'state'; change: 'connected'; robotId: number }
+  | { type: 'state'; change: 'disconnected'; robotId: number }
+  | { type: 'state'; change: 'edge'; robotId: number; from: number; to: number }
+  | { type: 'state'; change: 'factors'; robotId: number; from: number; to: number }
+  | { type: 'state'; change: 'near-collision'; robotId: number; distance: number }
+  | {
+    type: 'proximity';
+    robotA: number;
+    robotB: number;
+    distance: number;
+    dSafe: number;
+    positionA: Point3;
+    positionB: Point3;
+  };
+
 export type SimulationCommand =
   | { command: 'pause' }
   | { command: 'resume' }

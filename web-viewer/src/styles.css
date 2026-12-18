@@ -393,6 +393,234 @@ button.primary:hover:not(:disabled) {
   font-size: 9px;
 }
 
+.addon-panel {
+  z-index: 3;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  width: 346px;
+  max-height: calc(100% - 28px);
+  padding: 13px;
+  flex-direction: column;
+}
+
+.addon-panel .panel-heading {
+  margin-bottom: 9px;
+}
+
+.addon-controls {
+  max-height: 285px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.addon-controls > summary {
+  padding: 8px 10px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 10px;
+  user-select: none;
+}
+
+.addon-section {
+  padding: 9px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.addon-last-section {
+  padding-bottom: 11px;
+}
+
+.addon-section-heading,
+.addon-log-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.addon-section-heading {
+  margin-bottom: 8px;
+  font-size: 10px;
+}
+
+.addon-section-heading strong,
+.addon-log-heading strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.addon-section-heading span {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.addon-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.addon-toggle input {
+  accent-color: var(--accent);
+}
+
+.addon-field,
+.addon-field-row {
+  min-width: 0;
+}
+
+.addon-field {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.addon-field-row {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+}
+
+.addon-field input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  color: var(--text);
+  background: #111724;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.addon-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.addon-field input:disabled {
+  opacity: 0.42;
+}
+
+.screenshot-actions {
+  margin-top: 7px;
+}
+
+.screenshot-actions .compact {
+  max-width: 86px;
+}
+
+.screenshot-actions button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.accent-button {
+  color: #160e09;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.addon-log {
+  margin-top: 10px;
+}
+
+.addon-log-heading {
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+
+.addon-log-heading > div {
+  display: flex;
+  gap: 5px;
+}
+
+.addon-log-heading button {
+  height: 25px;
+  padding: 0 7px;
+  font-size: 8px;
+}
+
+.addon-log-list {
+  height: 112px;
+  overflow: auto;
+  background: rgba(10, 14, 23, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 4px 7px;
+}
+
+.addon-log-empty {
+  display: block;
+  padding: 10px 2px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+  text-align: center;
+}
+
+.addon-log-entry {
+  display: grid;
+  grid-template-columns: 56px 58px 1fr;
+  gap: 6px;
+  align-items: start;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(42, 45, 53, 0.72);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.addon-log-entry:last-child {
+  border-bottom: 0;
+}
+
+.addon-log-entry time {
+  color: #667087;
+}
+
+.addon-log-source {
+  color: var(--ok);
+  text-transform: uppercase;
+}
+
+.addon-log-entry.warn .addon-log-source {
+  color: var(--warn);
+}
+
+.addon-log-entry.error .addon-log-source {
+  color: var(--error);
+}
+
+.addon-log-entry p {
+  margin: 0;
+  color: #b8c1d4;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.addon-error {
+  margin-top: 8px;
+  color: #ffd3d4;
+  background: rgba(86, 22, 26, 0.78);
+  border: 1px solid var(--error);
+  padding: 7px 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
 .map-caption {
   position: absolute;
   left: 276px;
@@ -454,6 +682,7 @@ button.primary:hover:not(:disabled) {
   .fleet-panel, .layers-panel { width: 210px; }
   .map-caption { left: 238px; }
   .inspector-panel { width: 250px; }
+  .addon-panel { width: 310px; }
 }
 
 @media (max-width: 720px) {
@@ -463,6 +692,7 @@ button.primary:hover:not(:disabled) {
   .layers-panel { display: none; }
   .fleet-panel { width: 180px; }
   .inspector-panel { top: auto; bottom: 42px; width: calc(100% - 28px); }
+  .addon-panel { right: 14px; bottom: 14px; width: min(346px, calc(100% - 28px)); }
   .map-caption { left: 14px; }
 }
 
