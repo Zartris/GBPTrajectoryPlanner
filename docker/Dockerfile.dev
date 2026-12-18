@@ -3,7 +3,10 @@
 # Requires: DOCKER_BUILDKIT=1 (default in Docker 23+)
 # See: https://docs.github.com/en/actions/creating-actions/dockerfile-support-for-github-actions
 
+FROM node:24-bookworm-slim AS node_runtime
+
 FROM ubuntu:24.04
+COPY --from=node_runtime /usr/local/ /usr/local/
 
 # ── Build args ──────────────────────────────────────────────────────
 ARG USERNAME=esp
@@ -36,34 +39,23 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         libssl-dev \
         sudo
 
-# ── 2. Bevy / wgpu Linux dependencies (X11 + Wayland + GPU) ───────
-# Kisak Mesa PPA provides the dzn (D3D12-over-Vulkan) driver needed for
-# GPU-accelerated Vulkan in WSL2 — Ubuntu's stock Mesa omits it.
+# ── 2. Headless Chromium runtime libraries ─────────────────────────
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update && apt-get install -y software-properties-common \
-    && add-apt-repository -y ppa:kisak/kisak-mesa \
-    && apt-get update && apt-get install -y \
-        libx11-dev \
-        libxi-dev \
-        libxcursor-dev \
-        libxrandr-dev \
-        libxinerama-dev \
-        libgl1-mesa-dev \
-        libgl1-mesa-dri \
-        libegl1-mesa-dev \
-        libegl-mesa0 \
-        libgles2-mesa-dev \
-        mesa-utils \
-        mesa-vulkan-drivers \
-        libvulkan1 \
-        libvulkan-dev \
-        vulkan-tools \
-        vulkan-validationlayers \
-        libdrm-dev \
-        libxkbcommon-dev \
-        libxkbcommon-x11-0 \
-        libwayland-dev
+    apt-get update && apt-get install -y \
+        libasound2 \
+        libatk-bridge2.0-0 \
+        libatk1.0-0 \
+        libatspi2.0-0 \
+        libcups2 \
+        libdrm2 \
+        libgbm1 \
+        libnss3 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxfixes3 \
+        libxkbcommon0 \
+        libxrandr2
 
 # ── 3. GitHub CLI (auth config mounted from host via docker-compose)
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

@@ -1,33 +1,30 @@
 # Visual layers
 
-Visual layers lets a user independently show and hide map, robot, and diagnostic rendering from the `◈ Control` panel.
+Visual layers lets a user independently show and hide map, robot, and diagnostic rendering from the **View layers** panel.
 
 ## Sub-features
 
-- `layers-open` expands `Draw Layers`.
-- `layers-individual` toggles a named Environment or Robots switch.
-- `layers-bulk` applies `None`, `All`, `Flip`, or `Reset`.
-- `layers-gizmos` toggles the `All gizmos` master.
+- `layers-track` toggles track geometry.
+- `layers-scene` toggles nodes, robots, and grid.
+- `layers-debug` toggles routes, beliefs, and factors.
 
 ## How to get to it (user POV)
 
-- Expand `Draw Layers` in the `◈ Control` panel.
-- Choose a labeled pill switch or one of `None`, `All`, `Flip`, `Reset`.
+- Choose a named button in **View layers**.
 
 ## Driving it with verify-stack
 
 Preconditions:
 
-- The visualiser is rendered and the map/robots are visible.
-- Capture a baseline screenshot.
+- The browser viewer is rendered and the map and robots are visible.
+- Capture the baseline `viewer.png`.
 
-- **Open controls.** Expand the `Draw Layers` collapsing header. The controls visibly list `Environment`, `Robots`, and `Gizmos`.
-- **Toggle one layer.** Choose `Edge lines`. Capture the resulting frame and confirm only edge-line visibility changed.
-- **Bulk action.** Choose `None`, then capture a frame with scene layers hidden. Choose `Reset`, then capture the restored configuration.
-- **Proof.** Preserve baseline, changed, and restored PNGs plus the chosen label and expected visible delta.
+- **Pause.** Pause the simulation first so moving robots cannot create unrelated pixel changes.
+- **Toggle every layer.** For `track`, `nodes`, `robots`, `paths`, `beliefs`, `factors`, and `grid`, capture the canvas enabled and disabled.
+- **Restore.** Click each control again and require `aria-pressed="true"`.
+- **Proof.** Run `drive-features` and retain the enabled/disabled screenshots and unequal SHA-256 hashes under `layers/`.
 
 ## Gotchas
 
-- Reset returns `DrawConfig::default()`, which differs from values in `config/config.toml`; do not assume reset reproduces the launch screenshot.
-- `All gizmos` is a separate Bevy gizmo master, so it is not proof that mesh visibility changed.
-- A screenshot must distinguish the affected rendered content; a control-panel pixel change alone is insufficient.
+- A control-state change alone does not prove rendered visibility. Pair it with a screenshot or renderer assertion.
+- A layer with no geometry in the current scenario cannot prove a rendered delta. Record that as an unmet scenario precondition.

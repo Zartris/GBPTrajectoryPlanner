@@ -1,5 +1,5 @@
 #!/bin/bash
-# scripts/vis/screenshot.sh — Quick screenshot helper for the GBP visualiser.
+# scripts/vis/screenshot.sh: capture the browser viewer after a real stack run.
 #
 # Usage:
 #   scripts/vis/screenshot.sh [delay_secs] [output_path]
@@ -8,8 +8,8 @@
 #   delay_secs  = 2
 #   output_path = /tmp/vis-screenshot.png
 #
-# The visualiser will launch, wait <delay_secs> seconds, capture a screenshot,
-# and then exit.
+# The script launches the simulator and browser, drives the viewer, copies the
+# browser screenshot, and cleans up both owned process groups.
 #
 # Example:
 #   scripts/vis/screenshot.sh 4 /tmp/my-run.png
@@ -32,16 +32,30 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${REPO_ROOT}"
 
-unset WAYLAND_DISPLAY
-VIS_SCREENSHOT_DELAY="${DELAY}" \
-VIS_SCREENSHOT_PATH="${OUTPUT}" \
-VIS_SCREENSHOT_QUIT="1" \
-DISPLAY="${DISPLAY:-:0}" \
-    cargo run --release -p visualiser
+RUN_DIR="${GBP_VERIFY_RUN_DIR:-${REPO_ROOT}/tmp/browser-screenshot-$$}"
+SIM_PORT="${SIM_PORT:-3217}"
+WEB_PORT="${WEB_PORT:-4217}"
+VERIFY="${REPO_ROOT}/.github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py"
+
+cleanup() {
+    python3 "${VERIFY}" cleanup --run-dir "${RUN_DIR}" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+python3 "${VERIFY}" launch \
+    --run-dir "${RUN_DIR}" \
+    --scenario config/scenarios/merge.toml \
+    --port "${SIM_PORT}" \
+    --web-port "${WEB_PORT}"
+sleep "${DELAY}"
+python3 "${VERIFY}" doctor --run-dir "${RUN_DIR}"
+python3 "${VERIFY}" drive-pause-resume --run-dir "${RUN_DIR}"
+mkdir -p "$(dirname "${OUTPUT}")"
+cp "${RUN_DIR}/viewer.png" "${OUTPUT}"
 
 if [[ -f "${OUTPUT}" ]]; then
     echo "[vis/screenshot.sh] screenshot saved to ${OUTPUT}"
 else
-    echo "[vis/screenshot.sh] WARNING: visualiser exited but '${OUTPUT}' was not found" >&2
+    echo "[vis/screenshot.sh] WARNING: viewer run exited but '${OUTPUT}' was not found" >&2
     exit 1
 fi

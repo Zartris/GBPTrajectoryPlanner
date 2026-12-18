@@ -6,9 +6,9 @@ Based on [Patwardhan et al., IEEE RA-L 2023](https://arxiv.org/abs/2203.11618).
 
 ## Quick Start
 
-### Native Linux / WSL2 (recommended for testing and debugging)
+### Native Linux / WSL2
 
-Install the Rust toolchain:
+Install the Rust and Node.js toolchains:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -16,21 +16,19 @@ source "$HOME/.cargo/env"
 rustup target add riscv32imac-unknown-none-elf
 ```
 
-On Ubuntu or WSL2, install the native build and X11 runtime packages:
+On Ubuntu or WSL2, install the native build packages:
 
 ```bash
 sudo apt update
-sudo apt install build-essential pkg-config \
-    libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 \
-    libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers
+sudo apt install build-essential pkg-config
 ```
 
-No container is required. The default visualiser build uses X11. Wayland remains
-available when its development packages are installed:
+Install the browser viewer dependencies:
 
 ```bash
-sudo apt install libwayland-dev libxkbcommon-dev
-cargo build -p visualiser --features wayland
+cd web-viewer
+npm ci
+cd ..
 ```
 
 ### Optional container
@@ -50,14 +48,9 @@ docker exec -it gbptrajectoryplanner-sandbox bash
 # Terminal 1: Start the simulator with a scenario
 cargo run -p simulator -- --config config/config.toml --scenario config/scenarios/fleet_4.toml
 
-# Terminal 2: Start the visualiser (Bevy 3D window)
-DISPLAY=:0 cargo run -p visualiser
-
-# Force the software Vulkan adapter on WSL2/llvmpipe:
-DISPLAY=:0 WGPU_ADAPTER_NAME=llvmpipe cargo run -p visualiser
-
-# Force X11 instead of Wayland:
-WAYLAND_DISPLAY= DISPLAY=:0 cargo run -p visualiser
+# Terminal 2: Start the browser viewer
+cd web-viewer
+npm run dev
 ```
 
 Available scenarios:
@@ -67,34 +60,29 @@ Available scenarios:
 
 The `--config` flag is optional — omitting it uses built-in defaults.
 
-You should see a 3D window with:
+Open `http://localhost:5173`. The viewer shows:
 - Yellow lines showing the track edges
 - Colored spheres at map nodes (grey=waypoint, green=merge, blue=divert, yellow=charger)
-- Environment STL meshes (physical track, magnetic lines)
 - Coloured cuboid robots moving along their planned trajectories
-- Per-robot HUD panels showing velocity, edge position, and inter-robot distance
-- A control panel with pause/resume, draw toggles, and metrics
+- Robot roster and inspector panels with velocity, edge position, and inter-robot distance
+- Browser controls for pause/resume, time scale, draw layers, and camera presets
+- Performance and connection status
 
-### Visualiser Controls
+### Viewer controls
 
 | Key / Input | Action |
 |-------------|--------|
 | **Left-drag** | Orbit camera around focus point |
 | **Right-drag** | Pan the focus point |
 | **Scroll wheel** | Zoom in / out |
-| **C** | Toggle camera mode: Orbit ↔ Pan |
-| **W / A / S / D** | Move camera (Pan mode) |
-| **Arrow keys** | Move camera (Pan mode) |
-| **Tab** | Follow camera — cycle through robots |
-| **Escape** | Exit follow mode, return to orbit |
-| **R** | Reset camera to default overhead view |
-| **F1** | Toggle entity inspector *(disabled on software renderer)* |
-| **F2** | Toggle metrics overlay |
+| **3D / Top** | Switch camera preset |
+| **Follow** | Follow the selected robot |
+| **Reset** | Restore the default 3D view |
 
-The Control panel includes:
-- **Pause / Resume** — pauses the simulator
-- **Draw Layers** — toggle visibility of environment meshes, robot visuals, gizmo layers (with pill-shaped switches)
-- **Bulk buttons** — None / All / Flip / Reset for draw toggles
+The viewer includes:
+- **Pause / Resume** — controls the simulator through its production WebSocket
+- **View layers** — toggles track, nodes, robots, routes, beliefs, factors, and grid
+- **Robot inspector** — exposes velocity, route position, distance, and factor count
 
 ### Running Tests
 
@@ -108,7 +96,10 @@ cargo test -p gbp-core
 cargo test -p gbp-comms
 cargo test -p gbp-agent
 cargo test -p simulator
-cargo test -p visualiser
+
+# Browser build
+cd web-viewer
+npm run build
 
 # Bare-metal build verification (ESP32-C5 target)
 cargo build -p gbp-map -p gbp-core -p gbp-comms -p gbp-agent \
@@ -119,8 +110,8 @@ cargo build -p gbp-map -p gbp-core -p gbp-comms -p gbp-agent \
 
 ```
                     +-------------+
-                    |  Visualiser |  Bevy 0.18 + bevy_egui
-                    |  (3D view)  |
+                    | Web viewer |  React + Three.js
+                    |  (browser) |
                     +------+------+
                            | WebSocket (JSON)
                     +------+------+
@@ -150,7 +141,7 @@ cargo build -p gbp-map -p gbp-core -p gbp-comms -p gbp-agent \
 | `gbp-comms` | Message types, `CommsInterface` trait | Yes |
 | `gbp-agent` | Robot agent, trajectory tracking, factor lifecycle | Yes |
 | `simulator` | Desktop simulator, WebSocket server | No |
-| `visualiser` | Bevy 3D visualiser, WebSocket client | No |
+| `web-viewer` | Browser 3D viewer, WebSocket client | No |
 
 All four core crates compile for `riscv32imac-unknown-none-elf` (ESP32-C5) without `alloc`.
 
@@ -164,13 +155,12 @@ crates/
   gbp-map/      -- Map, Node, Edge, NURBS eval, arc-length table, A*
 src/bins/
   simulator/    -- Tokio + axum, all agents in-process
-  visualiser/   -- Bevy 0.18 + bevy_egui 0.39
+web-viewer/     -- React + Three.js browser viewer
 config/
-  config.toml          -- GBP solver, factor weights, velocity limits, draw toggles
+  config.toml          -- GBP solver, factor weights, velocity limits
   scenarios/           -- Per-run scenario files (map + robot assignments)
 firmware/              -- ESP32-C5 firmware (separate Cargo workspace)
 maps/                  -- YAML map files
-assets/models/         -- STL meshes (track, mainlines, markers, chassis)
 docs/                  -- Design docs and implementation plans
 scripts/               -- Setup and flashing scripts
 docker/                -- Dev container configuration
@@ -178,7 +168,7 @@ docker/                -- Dev container configuration
 
 ## Configuration
 
-All GBP tuning parameters, robot physical constraints, and visualisation toggles are in `config/config.toml`. The file is heavily commented — each section explains what every parameter does and how it affects behaviour.
+All GBP tuning parameters and robot physical constraints are in `config/config.toml`. The file explains how each parameter affects behavior.
 
 Key sections:
 - `[gbp]` — solver parameters (damping, iteration counts, timestep)
@@ -186,7 +176,6 @@ Key sections:
 - `[gbp.interrobot]` — collision avoidance (safe distance, activation range, decay)
 - `[gbp.velocity_bound]` — BIPM-inspired soft velocity limits
 - `[robot]` — post-GBP physical constraints (accel, jerk, speed limits)
-- `[visualisation.draw]` — toggle individual rendering elements on/off
 
 Scenarios are separate TOML files in `config/scenarios/`. Each defines the map and robot start/goal assignments (by node name) or auto-assignment for fleet mode.
 

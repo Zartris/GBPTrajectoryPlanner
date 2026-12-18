@@ -102,7 +102,7 @@ impl AgentRunner {
         };
         let out = self.agent.step(obs);
 
-        let pos_3d = [pos_3d_map[0], pos_3d_map[2], -pos_3d_map[1]]; // map -> Bevy coords
+        let pos_3d = [pos_3d_map[0], pos_3d_map[2], -pos_3d_map[1]];
 
         // Extract belief means and variances
         let belief_means = self.agent.belief_means();
@@ -147,7 +147,7 @@ impl AgentRunner {
         self.agent.inspect_variable(k)
     }
 
-    /// Edge IDs for the planned path (for visualiser dashed gizmo).
+    /// Edge IDs for the planned path shown by the browser viewer.
     pub fn planned_edge_ids(&self) -> HVec<EdgeId, { gbp_map::MAX_PATH_EDGES }> {
         let mut ids = HVec::new();
         for &(eid, _) in &self.trajectory_edges {

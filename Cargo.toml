@@ -6,7 +6,6 @@ members = [
     "crates/gbp-comms",
     "crates/gbp-agent",
     "src/bins/simulator",
-    "src/bins/visualiser",
 ]
 
 [workspace.dependencies]
@@ -21,23 +20,11 @@ serde_json = { version = "1" }
 tower      = { version = "0.4" }
 tracing    = { version = "0.1" }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-bevy       = { version = "0.18", default-features = false, features = [
-    "bevy_asset", "bevy_core_pipeline",
-    "bevy_pbr", "bevy_render", "bevy_winit",
-    "bevy_gizmos", "bevy_gizmos_render",
-    "bevy_picking",
-    "tonemapping_luts", "default_font"
-] }
-bevy_egui          = { version = "0.39" }
-bevy_stl           = { version = "0.18" }
-bevy-inspector-egui = { version = "0.36", default-features = false, features = ["bevy"] }
-bevy_infinite_grid  = { version = "0.18" }
-tokio-tungstenite  = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
 futures-util       = { version = "0.3" }
 toml               = { version = "0.8" }
 
 # Keep our own code fast to compile (low opt), but fully optimize all
-# dependencies (especially Bevy's renderer, wgpu, naga, etc.).
+# dependencies.
 [profile.dev]
 opt-level = 1
 

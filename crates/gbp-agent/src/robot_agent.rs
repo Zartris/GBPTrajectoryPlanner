@@ -52,7 +52,7 @@ pub struct StepOutput {
     pub position_s: f32,
     pub current_edge: EdgeId,
     pub min_neighbour_dist_3d: f32,
-    /// Belief means for variables 0..K (for diagnostics/visualiser)
+    /// Belief means for variables 0..K, exposed to diagnostics and the viewer.
     pub belief_means: [f32; MAX_HORIZON],
     /// Belief spread: max(means) - min(means). Large values indicate oscillation.
     pub belief_spread: f32,
@@ -149,7 +149,7 @@ impl<C: CommsInterface> RobotAgent<C> {
         self.ir_set.count()
     }
 
-    /// Which variable timesteps have active IR factors (for visualiser).
+    /// Which variable timesteps have active IR factors in the viewer.
     pub fn active_ir_timesteps(&self) -> Vec<u8, MAX_HORIZON> {
         let mut ts = Vec::new();
         for &(_, k, _) in self.ir_set.iter() {
@@ -267,7 +267,7 @@ impl<C: CommsInterface> RobotAgent<C> {
         self.constraints.v_min = config.v_min;
     }
 
-    /// Current belief variances (marginal, for visualiser).
+    /// Current marginal belief variances exposed to the viewer.
     pub fn belief_vars(&self) -> [f32; MAX_HORIZON] {
         let mut vars = [0.0f32; MAX_HORIZON];
         for (i, v) in self.graph.variables.iter().enumerate() {

@@ -12,7 +12,7 @@ use gbp_map::MAX_HORIZON;
 use crate::physics::PhysicsState;
 
 /// Build a RobotStateMsg for a single robot on a single edge in M1.
-/// pos_3d is a placeholder (s, 0, 0) -- the visualiser re-evaluates 3D position.
+/// pos_3d is a placeholder for this fixture.
 pub fn build_robot_state_msg(edge_id: EdgeId, position_s: f32, v_nom: f32) -> RobotStateMsg {
     RobotStateMsg {
         robot_id: 0,
