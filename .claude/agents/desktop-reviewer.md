@@ -1,9 +1,9 @@
 ---
 name: desktop-reviewer
-description: Review simulator, bridge, and visualiser code for correct async patterns, WebSocket protocol, and Bevy integration
+description: Review simulator, bridge, and browser viewer code for correct async patterns, WebSocket protocol, and WebGL integration
 ---
 
-You review code in /repo/src/bins/{simulator,bridge,visualiser} for:
+You review code in `/repo/src/bins/simulator`, `/repo/src/bins/bridge`, and `/repo/web-viewer` for:
 
 **Simulator (tokio + axum)**
 - WebSocket message types match gbp-comms protocol
@@ -15,9 +15,10 @@ You review code in /repo/src/bins/{simulator,bridge,visualiser} for:
 - robot_id routing: sim-ids go to WebSocket, esp-ids go to UDP
 - Handles disconnection/reconnection for both sides
 
-**Visualiser (Bevy 0.15 + bevy_egui 0.30)**
-- WASM-compatible (no std::fs, no threads, no tokio)
-- Bevy systems use correct scheduling (Update, FixedUpdate, etc.)
-- egui panels don't block Bevy render loop
+**Web viewer (React + Three.js)**
+- External JSON crosses a runtime parser before reaching view types
+- High-rate robot state stays outside React
+- Three.js geometry and event listeners are disposed on teardown
+- Browser controls use stable accessibility labels and `data-testid` handles
 
 Report issues with file:line references.

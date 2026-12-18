@@ -1,6 +1,6 @@
 # Live fleet telemetry
 
-Live fleet telemetry connects the visualiser to the simulator and turns each incoming robot message into a rendered robot and a `◈ Robot <id>` status panel.
+Live fleet telemetry connects the browser viewer to the simulator and turns each incoming robot message into a rendered robot and roster row.
 
 ## Sub-features
 
@@ -10,9 +10,9 @@ Live fleet telemetry connects the visualiser to the simulator and turns each inc
 
 ## How to get to it (user POV)
 
-- Start the simulator with the merge scenario, then open the visualiser.
-- Inspect the `◈ Control` panel for `2 robots connected`.
-- Inspect the `◈ Robot 0` and `◈ Robot 1` panels.
+- Start the verified stack with the merge scenario, then open the viewer URL from `launch.json`.
+- Read `robot-select-0` and `robot-select-1`.
+- Select either robot to open its inspector.
 
 ## Driving it with verify-stack
 
@@ -21,13 +21,13 @@ Preconditions:
 - `launch` used `config/scenarios/merge.toml`.
 - `doctor` succeeded.
 
-- **Connect.** Launch the owned stack. `visualiser.log` contains `connected to simulator`, and `simulator.log` contains `visualiser connected`.
-- **Identify.** Run `doctor`. `doctor.json` contains robot IDs `0` and `1`, each with `source` equal to `Simulated`.
-- **Observe motion.** Run `drive-pause-resume`; its `before` samples must show a moving robot position and the `resumed` sample must advance after the command. Preserve `visualiser.png` as rendered evidence.
-- **Proof.** The same run has `doctor.json`, `visualiser.log`, sampled messages in `drive-pause-resume.json`, and a non-empty screenshot.
+- **Connect.** Launch the owned stack. `simulator.log` contains `viewer connected`.
+- **Identify.** Run `doctor`. It reports the merge scenario and two robots.
+- **Observe motion.** Run `drive-pause-resume`. Its `before` snapshot and `resumed` snapshot must contain different robot positions.
+- **Proof.** The same run has `doctor.json`, `viewer.log`, `browser-journey.json`, and a non-empty `viewer.png`.
 
 ## Gotchas
 
-- A listening TCP port is not usable readiness; doctor requires robot JSON and the visualiser render.
-- The visualiser may reconnect if the simulator starts later. Trust `connected to simulator`, not the first `connecting to` line.
+- A listening TCP port is not usable readiness. Browser proof requires two robot states in the same rendered run.
+- The viewer can reconnect after a late simulator start. Use `connection-health`, not an initial connection line.
 - `source` in the production JSON distinguishes this simulator journey from the hardware bridge path.

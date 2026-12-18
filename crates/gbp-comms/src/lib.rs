@@ -45,7 +45,7 @@ pub struct RobotBroadcast {
     pub gbp_timesteps: Vec<GBPTimestep, MAX_HORIZON>,
 }
 
-/// Bridge/Simulator -> Visualiser (~20 Hz, JSON over WebSocket)
+/// Bridge/Simulator -> viewer (~20 Hz, JSON over WebSocket)
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RobotStateMsg {
@@ -63,7 +63,7 @@ pub struct RobotStateMsg {
     /// since active_factors only lists neighbour IDs, not per-variable factor count).
     pub ir_factor_count: u16,
     /// Which variable timesteps (k=0..K) have active IR factors.
-    /// Used by the visualiser to draw factor links at the correct positions.
+    /// Used by the viewer to draw factor links at the correct positions.
     pub active_ir_timesteps: Vec<u8, MAX_HORIZON>,
     /// Raw GBP velocity (before DynamicConstraints clamping).
     pub raw_gbp_velocity: f32,
@@ -71,7 +71,7 @@ pub struct RobotStateMsg {
     pub min_neighbour_dist_3d: f32,
 }
 
-/// Visualiser -> Bridge/Simulator
+/// Viewer -> Bridge/Simulator
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TrajectoryCommand {
@@ -79,7 +79,7 @@ pub struct TrajectoryCommand {
     pub goal_node: NodeId,
 }
 
-/// Visualiser -> Bridge/Simulator -- live parameter update
+/// Viewer -> Bridge/Simulator: live parameter update
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ParameterUpdate {

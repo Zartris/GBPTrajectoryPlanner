@@ -11,8 +11,8 @@ Merge collision avoidance negotiates shared trajectory space through inter-robot
 ## How to get to it (user POV)
 
 - Launch `config/scenarios/merge.toml`.
-- Watch the two robots, their `factors` rows, and `dist3d` rows in the robot panels.
-- Enable `Factor links` under `Draw Layers` to render active inter-robot relationships.
+- Watch the two robots and open either inspector.
+- Enable **Factors** to render active inter-robot relationships.
 
 ## Driving it with verify-stack
 
@@ -24,7 +24,7 @@ Preconditions:
 
 - **Observe convergence.** Consume production `RobotStateMsg` values until both robot IDs have advanced from their starting positions.
 - **Observe coordination.** Retain a sample for either robot with `ir_factor_count > 0`; retain the paired `min_neighbour_dist_3d`.
-- **Observe rendering.** Capture `visualiser.png` while the factor link layer is enabled from `config/config.toml`.
+- **Observe rendering.** Capture `viewer.png` while `layer-factors` is enabled.
 - **Proof.** Save the sampled messages, a screenshot from the same run, and the simulator `MONITOR` lines. A factor-positive sample is mandatory.
 
 ## Gotchas

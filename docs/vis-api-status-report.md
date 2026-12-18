@@ -1,5 +1,7 @@
 # VisApi Event System & Addon Expansion -- Status Report
 
+> Historical report. The Bevy `VisApi` and addon system were replaced by the browser viewer in `web-viewer/`. For the current verification contract, read `.github/skills/verify-gbp-trajectory-planner/SKILL.md`.
+
 **Branch:** `feature/vis-addon-api`
 **Date:** 2026-03-24
 **Build:** `cargo build -p visualiser` -- PASS (0 warnings)

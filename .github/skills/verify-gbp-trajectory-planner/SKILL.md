@@ -1,62 +1,63 @@
 ---
 name: verify-gbp-trajectory-planner
-description: Verify the GBP Trajectory Planner simulator and Bevy visualiser through the production WebSocket protocol, rendered window, logs, and observable robot state.
+description: Verify the GBP Trajectory Planner simulator and browser viewer through the production WebSocket protocol, rendered browser, logs, and observable robot state.
 user-invocable: true
 ---
 
-Verify `GBP Trajectory Planner` from the repository root. The primary surface is the Bevy `visualiser` window (`◈ Control`, robot panels, and camera controls) connected to the `simulator` at `/ws`; the simulator, bridge, CLI builds, and Rust tests are secondary surfaces.
+Verify `GBP Trajectory Planner` from the repository root. The primary surface is the browser viewer connected to the simulator at `/ws`. The simulator, bridge, CLI builds, and Rust tests are secondary surfaces.
 
 Use an owned, isolated run directory for every verification:
 
 `RUN_DIR=.github/skills/verify-gbp-trajectory-planner/artifacts/<run-id>`
 
-Treat `.github/skills/verify-gbp-trajectory-planner/features/README.md` as the index. Read the selected feature file before driving it and do not claim unvisited entry points.
+Treat `.github/skills/verify-gbp-trajectory-planner/features/README.md` as the index. Read the selected feature file before driving it. Do not claim unvisited entry points.
 
 ## Launch
 
 Build once and launch both real processes with:
 
 ```bash
-rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_stack.py launch \
+rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py launch \
   --run-dir "$RUN_DIR" \
   --scenario config/scenarios/merge.toml \
-  --port 3107
+  --port 3107 \
+  --web-port 4107
 ```
 
-`launch` runs `cargo build -p simulator -p visualiser`, starts `target/debug/simulator` with `config/config.toml`, and creates a run-scoped config that enables the existing debug-monitor and startup-screenshot addons. When the environment already provides a display, it also starts `target/debug/visualiser`; otherwise it records an explicit `service-only production WebSocket run` in `launch.json` and `doctor.json`. The only changed runtime settings are those addon fields and the screenshot path.
+`launch` builds the simulator and browser viewer, starts `target/debug/simulator`, and serves the production web build with Vite preview. It uses one simulator port and one browser port. Both processes run in owned process groups.
 
 Ready means all of these are true:
 
-- the helper has saved `simulator.pid`, plus `visualiser.pid` when a display exists;
+- the helper saved `simulator.pid` and `viewer.pid`;
 - `simulator.log` contains `WebSocket server listening`;
-- a rendered run has `connected to simulator` in `visualiser.log` and a non-empty `visualiser.png`; a service-only run explicitly records that the visualiser was not started;
-- `doctor` receives `RobotStateMsg` JSON for the scenario's robots.
+- `/`, `/api/status`, and `/api/map` respond from the viewer port;
+- `doctor` sees both owned processes and the merge scenario metadata.
 
-The simulator broadcasts on the bind from `--bind` (`src/bins/simulator/src/main.rs`). The visualiser reads `WS_URL`, `MAP_PATH`, and `CONFIG_PATH` (`src/bins/visualiser/src/main.rs`). Use unique ports and run directories; never drive a process whose PID was not recorded by this run.
+The viewer connects to the simulator through the Vite `/ws` proxy. Use unique ports and run directories. Never drive a process whose PID was not recorded by this run.
 
 ## Doctor
 
 Run this read-only check before driving:
 
 ```bash
-rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_stack.py doctor \
+rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py doctor \
   --run-dir "$RUN_DIR"
 ```
 
-The doctor fails unless every recorded PID still belongs to its expected command line, the WebSocket returns simulated robot state, and the two merge-scenario robot IDs are present. Rendered runs additionally require the visualiser connection and PNG. The result is saved as `doctor.json`. A service-only result is a disclosed stand-in for desktop rendering: it does not prove window input, camera behavior, screenshots, or draw-layer behavior.
+Doctor fails unless every recorded PID belongs to the expected command line, the simulator is listening, and the viewer API returns the merge scenario, nodes, edges, and two expected robots.
 
 ## Drive
 
 Run the mapped journey:
 
 ```bash
-rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_stack.py drive-pause-resume \
+rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py drive-pause-resume \
   --run-dir "$RUN_DIR"
 ```
 
-This sends `{"command":"pause"}` and `{"command":"resume"}` over the same `/ws` production protocol that the `⏸ Pause` / `▶ Resume` button queues in `src/bins/visualiser/src/ui.rs`. It records real `RobotStateMsg` before pause, observes that broadcasts stop, and proves movement resumes.
+This opens the real browser viewer with Playwright. It selects a robot, clicks the layer and camera controls, clicks **Pause**, proves that telemetry stays unchanged during a quiet window, clicks **Resume**, and proves that robot position changes. It also captures browser screenshots and WebSocket frame counts.
 
-For a journey not represented by a helper, use the exact observable recipe in its feature file. Production WebSocket is the stable service handle; `robot_id`, `position_s`, `current_edge`, `velocity`, `pos_3d`, `ir_factor_count`, and `min_neighbour_dist_3d` are the stable payload fields from `crates/gbp-comms/src/lib.rs`. Visual controls are the labeled strings in `src/bins/visualiser/src/ui.rs`: `⏸ Pause`, `▶ Resume`, `Draw Layers`, `Addons`, `Performance`, and `◈ Robot <id>`. Camera keys and their log evidence are defined in `src/bins/visualiser/src/camera.rs`.
+For a journey not represented by the helper, use the exact observable recipe in its feature file. Production WebSocket is the stable service handle. Stable browser handles use the documented `data-testid` values in `web-viewer/src/App.tsx`.
 
 ## Evidence
 
@@ -64,11 +65,13 @@ Persist proof under the owned run directory:
 
 - `build.log`: real build exit path;
 - `launch.json`: command paths, scenario, port, repository revision, and PIDs;
-- `doctor.json`: process, WebSocket, message, and render checks;
+- `doctor.json`: process, API, and scenario checks;
 - `simulator.log`: scenario, robot, collision-monitor, pause, and resume observations;
-- `visualiser.log`: renderer, WebSocket, addon, camera, and robot-state observations;
-- `visualiser.png`: rendered Bevy window;
-- `drive-pause-resume.json`: action, pre-pause state, quiet window, and resumed state.
+- `viewer.log`: Vite preview output;
+- `viewer.png`: rendered browser view with the map and two robots;
+- `viewer-resumed.png`: rendered browser view after resume;
+- `browser-journey.json`: controls, quiet window, telemetry, WebSocket frames, and browser errors;
+- `drive-pause-resume.json`: the browser journey retained under the existing action name.
 
 Proof must include the action and resulting state. For telemetry, retain sampled messages rather than only log text. For mutations, independently observe the changed stream. A paused stream must stop producing `RobotStateMsg`; resumed state must show a changed `position_s`. Do not substitute unit tests or internal setters for the production journey. If a feature cannot satisfy its precondition, record the attempted command and unmet condition in that feature's `Gotchas`; do not relabel another entry point as success.
 
@@ -77,14 +80,24 @@ Proof must include the action and resulting state. For telemetry, retain sampled
 Always run:
 
 ```bash
-rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_stack.py cleanup \
+rtk python3 .github/skills/verify-gbp-trajectory-planner/scripts/verify_web_stack.py cleanup \
   --run-dir "$RUN_DIR"
 ```
 
-Cleanup validates the stored PID and owning command line before sending a termination signal to that process group. It removes only PID scratch files and leaves all proof artifacts, including logs, JSON, config, and PNG. After cleanup, confirm `cleanup.json` exists and says both process groups stopped; the proof files must still exist.
+Cleanup validates each stored PID and command line before sending a termination signal to that process group. It removes only PID files and leaves logs, JSON, and screenshots. After cleanup, confirm that `cleanup.json` says both process groups stopped and all proof files still exist.
 
 ## Helpers
 
-`scripts/verify_stack.py` is the harness; it is executable and all invocations are shown above. It uses only Python's standard library. It creates no shared seed data because the simulator is scenario-driven, and each run uses its own port and evidence directory.
+`scripts/verify_web_stack.py` is the maintained harness. It uses Python's standard library around the real simulator and `web-viewer/scripts/verify-viewer.mjs`. Each run uses its own ports and evidence directory.
+
+To record an annotated demonstration after `doctor`, run:
+
+```bash
+rtk npm --prefix web-viewer run record:verification -- \
+  --url "$VIEWER_URL" \
+  --output "$RUN_DIR"
+```
+
+The recorder produces `gbp-viewer-verification.mp4`, a WebM fallback, a final poster, and `recorded-journey.json`.
 
 For ongoing coverage and maintenance, use `/maintain-verification-skill`.

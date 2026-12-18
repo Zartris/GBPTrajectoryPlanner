@@ -270,7 +270,7 @@ async fn main() {
                             i, si, vi, pi[0], pi[1], pi[2],
                             j, sj, vj, pj[0], pj[1], pj[2],
                         );
-                        // Midpoint in map coordinates — visualiser converts to Bevy coords.
+                        // Midpoint in map coordinates.
                         let mid = [
                             (pi[0] + pj[0]) * 0.5,
                             (pi[1] + pj[1]) * 0.5,
@@ -350,7 +350,7 @@ async fn main() {
                             }
                         }
                         "set_params" => {
-                            // The visualiser sends a flat JSON object matching GbpConfig
+                            // The viewer sends a flat JSON object matching GbpConfig.
                             // field names. Deserialize directly as GbpConfig.
                             if let Some(params_val) = v.get("params") {
                                 match serde_json::from_value::<GbpConfig>(params_val.clone()) {
@@ -419,7 +419,13 @@ async fn main() {
         }
     });
 
-    let router = ws_server::build_router(tx_json, cmd_tx);
+    let viewer_data = Arc::new(ws_server::build_viewer_data(
+        &map_arc,
+        scenario.scenario.name.clone(),
+        assignments.len(),
+        config.d_safe,
+    ));
+    let router = ws_server::build_router(tx_json, cmd_tx, viewer_data);
     let listener = tokio::net::TcpListener::bind(&args.bind).await
         .unwrap_or_else(|e| panic!("cannot bind {}: {}", args.bind, e));
     let client_host = if args.bind.starts_with("0.0.0.0") {
