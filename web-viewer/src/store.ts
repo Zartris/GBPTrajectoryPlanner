@@ -4,6 +4,7 @@ import {
   parseRobotState,
   type CollisionEvent,
   type ConnectionState,
+  type GbpConfig,
   type InspectResponse,
   type RobotState,
   type SimulationCommand,
@@ -84,8 +85,17 @@ export class SimulationStore {
     }
   }
 
+  step(ticks = 1): boolean {
+    if (!this.paused) return false;
+    return this.send({ command: 'step', ticks });
+  }
+
   setTimescale(scale: number): void {
     if (this.send({ command: 'set_timescale', scale })) this.emit();
+  }
+
+  setParams(params: GbpConfig): boolean {
+    return this.send({ command: 'set_params', params });
   }
 
   inspectRobot(robotId: number): void {

@@ -195,6 +195,7 @@ pub async fn agent_task(
     tick_epoch: Arc<AtomicU64>,
     tick_interval_us: Arc<AtomicU32>,
     mut config_rx: watch::Receiver<GbpConfig>,
+    physics_epoch: Arc<AtomicU64>,
 ) {
     let mut current_us = tick_interval_us.load(Ordering::Relaxed);
     let mut ticker = interval(Duration::from_micros(current_us as u64));
@@ -226,6 +227,10 @@ pub async fn agent_task(
             let global = tick_epoch.load(Ordering::Relaxed);
             if local_epoch >= global {
                 continue;
+            }
+            let next_epoch = local_epoch + 1;
+            while physics_epoch.load(Ordering::Acquire) < next_epoch {
+                tokio::task::yield_now().await;
             }
             local_epoch += 1;
         }

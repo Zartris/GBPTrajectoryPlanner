@@ -223,6 +223,9 @@ impl<C: CommsInterface> RobotAgent<C> {
     /// Apply a new GbpConfig at runtime — propagates all changed parameters into
     /// factors and constraints without restarting the agent.
     pub fn update_config(&mut self, config: &GbpConfig) {
+        if (config.init_variance - self.config.init_variance).abs() > 1e-6 {
+            self.graph.set_init_variance(config.init_variance);
+        }
         self.config = *config;
 
         // Dynamics factors: sigma and timestep
@@ -374,11 +377,11 @@ impl<C: CommsInterface> RobotAgent<C> {
 
         // 7. Post-GBP dynamic constraints (NOT part of factor graph).
         // Smooths the raw GBP velocity through jerk, accel, and speed limits.
-        let max_speed = map.edges.iter()
+        let edge_speed_limit = map.edges.iter()
             .find(|e| e.id == self.current_edge)
             .map(|e| e.speed.max)
             .unwrap_or(2.5);
-        self.constraints.set_max_speed(max_speed);
+        self.constraints.set_edge_speed_limit(edge_speed_limit);
         let velocity = self.constraints.apply(raw_velocity, AGENT_DT);
 
         // 8. Monitor 3D distance (diagnostic only — no clamp).
@@ -456,7 +459,8 @@ impl<C: CommsInterface> RobotAgent<C> {
             }
         }
 
-        let max_speed = edge.map(|e| e.speed.max).unwrap_or(2.5);
+        let edge_speed_limit = edge.map(|e| e.speed.max).unwrap_or(2.5);
+        let max_speed = self.config.max_speed.min(edge_speed_limit);
         for &vb_idx in self.vel_bound_indices.iter() {
             if let Some(FactorKind::VelocityBound(vbf)) = self.graph.get_factor_kind_mut(vb_idx) {
                 vbf.set_v_max(max_speed);

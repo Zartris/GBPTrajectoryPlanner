@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/verify-viewer.mjs",
+    "test:controls": "node scripts/verify-controls.mjs",
     "verify": "node scripts/verify-viewer.mjs",
     "record:verification": "node scripts/record-verification.mjs",
     "preview": "vite preview"

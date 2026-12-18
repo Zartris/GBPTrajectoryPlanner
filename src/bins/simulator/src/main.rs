@@ -98,6 +98,7 @@ async fn main() {
     // Watch channel for live config hot-reload.
     // The sender lives in the command handler; each agent_task holds a receiver.
     let (config_tx, _) = watch::channel(config);
+    let http_config_rx = config_tx.subscribe();
 
     // Load scenario
     let scenario_str = std::fs::read_to_string(&args.scenario)
@@ -204,6 +205,7 @@ async fn main() {
 
         let runner_arc = Arc::new(Mutex::new(runner));
         let physics = Arc::new(Mutex::new(PhysicsState::new(total_length)));
+        let physics_epoch = Arc::new(AtomicU64::new(0));
 
         all_runners.push(Arc::clone(&runner_arc));
         all_physics.push(Arc::clone(&physics));
@@ -213,6 +215,7 @@ async fn main() {
             Arc::clone(&sim_state),
             Arc::clone(&tick_epoch),
             Arc::clone(&tick_interval_us),
+            Arc::clone(&physics_epoch),
         ));
         tokio::spawn(agent_task(
             Arc::clone(&physics),
@@ -223,6 +226,7 @@ async fn main() {
             Arc::clone(&tick_epoch),
             Arc::clone(&tick_interval_us),
             config_tx.subscribe(),
+            physics_epoch,
         ));
     }
 
@@ -338,12 +342,12 @@ async fn main() {
                         }
                         "set_timescale" => {
                             if let Some(scale) = v.get("scale").and_then(|s| s.as_f64()) {
-                                if scale > 0.0 {
-                                    let us = ((20_000.0 / scale).clamp(100.0, 60_000_000.0)) as u32;
+                                if (0.1..=10.0).contains(&scale) {
+                                    let us = (20_000.0 / scale) as u32;
                                     cmd_tick_interval_us.store(us, Ordering::Relaxed);
                                     info!("simulation timescale={:.3}x tick_interval={}us", scale, us);
                                 } else {
-                                    warn!("set_timescale: scale must be > 0, got {}", scale);
+                                    warn!("set_timescale: scale must be 0.1..=10.0, got {}", scale);
                                 }
                             } else {
                                 warn!("set_timescale: missing or invalid 'scale' field");
@@ -425,7 +429,7 @@ async fn main() {
         assignments.len(),
         config.d_safe,
     ));
-    let router = ws_server::build_router(tx_json, cmd_tx, viewer_data);
+    let router = ws_server::build_router(tx_json, cmd_tx, viewer_data, http_config_rx);
     let listener = tokio::net::TcpListener::bind(&args.bind).await
         .unwrap_or_else(|e| panic!("cannot bind {}: {}", args.bind, e));
     let client_host = if args.bind.starts_with("0.0.0.0") {

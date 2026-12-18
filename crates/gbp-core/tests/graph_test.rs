@@ -41,3 +41,14 @@ fn iterate_single_dynamics_converges() {
     let s1 = g.variables[1].mean();
     assert!(s1 > 0.05, "s1={} did not converge toward 0.1", s1);
 }
+
+#[test]
+fn live_init_variance_updates_existing_graph_priors() {
+    let mut g: FactorGraph<4, 4> = FactorGraph::new(0.0, 100.0, 0.5);
+    g.add_factor(FactorKind::Dynamics(DynamicsFactor::new([0, 1], 0.1, 0.1, 1.0))).unwrap();
+
+    g.set_init_variance(4.0);
+
+    assert!(g.variables.iter().all(|v| (v.prior_lambda - 0.25).abs() < 1e-6));
+    assert!((g.variables[3].variance() - 4.0).abs() < 1e-6);
+}

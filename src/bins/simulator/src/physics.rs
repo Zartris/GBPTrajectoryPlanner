@@ -41,6 +41,7 @@ pub async fn physics_task(
     sim_state: Arc<AtomicI32>,
     tick_epoch: Arc<AtomicU64>,
     tick_interval_us: Arc<AtomicU32>,
+    completed_epoch: Arc<AtomicU64>,
 ) {
     let mut current_us = tick_interval_us.load(Ordering::Relaxed);
     let mut ticker = interval(Duration::from_micros(current_us as u64));
@@ -70,8 +71,9 @@ pub async fn physics_task(
             local_epoch += 1;
         }
 
-        let dt = current_us as f32 / 1_000_000.0;
+        let dt = 20_000.0 / 1_000_000.0;
         state.lock().unwrap_or_else(|e| e.into_inner()).step(dt);
+        completed_epoch.store(local_epoch, Ordering::Release);
     }
 }
 

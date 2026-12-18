@@ -36,6 +36,19 @@ impl<const K: usize, const F: usize> FactorGraph<K, F> {
     /// Update message damping (live config propagation).
     pub fn set_msg_damping(&mut self, damping: f32) { self.msg_damping = damping; }
 
+    /// Update the variable priors after the graph has already been initialized.
+    pub fn set_init_variance(&mut self, init_variance: f32) {
+        for variable in self.variables.iter_mut() {
+            let prior_mean = if variable.prior_lambda.abs() < 1e-10 {
+                0.0
+            } else {
+                variable.prior_eta / variable.prior_lambda
+            };
+            *variable = VariableNode::new(prior_mean, init_variance);
+        }
+        self.variable_to_factor_pass();
+    }
+
     /// Re-accumulate variable beliefs from scratch (prior + all factor messages).
     /// Call after adding/removing factors to clear stale message contributions.
     pub fn reaccumulate_beliefs(&mut self) {
