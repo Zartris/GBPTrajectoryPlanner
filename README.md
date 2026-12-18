@@ -6,18 +6,39 @@ Based on [Patwardhan et al., IEEE RA-L 2023](https://arxiv.org/abs/2203.11618).
 
 ## Quick Start
 
-### Prerequisites
+### Native Linux / WSL2 (recommended for testing and debugging)
 
-- Docker with [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) (for GPU-accelerated visualiser)
-- WSL2 with NVIDIA GPU driver (Windows)
-
-### Setup
+Install the Rust toolchain:
 
 ```bash
-# 1. Install NVIDIA Docker support (WSL2 host, one-time)
-bash scripts/setup-nvidia-docker.sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+rustup target add riscv32imac-unknown-none-elf
+```
 
-# 2. Start the dev container
+On Ubuntu or WSL2, install the native build and X11 runtime packages:
+
+```bash
+sudo apt update
+sudo apt install build-essential pkg-config \
+    libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 \
+    libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers
+```
+
+No container is required. The default visualiser build uses X11. Wayland remains
+available when its development packages are installed:
+
+```bash
+sudo apt install libwayland-dev libxkbcommon-dev
+cargo build -p visualiser --features wayland
+```
+
+### Optional container
+
+The container is useful for a reproducible full development environment, but is
+not required for native testing or debugging:
+
+```bash
 cd docker
 docker compose -f docker-compose.dev.yml up -d
 docker exec -it gbptrajectoryplanner-sandbox bash
@@ -32,7 +53,10 @@ cargo run -p simulator -- --config config/config.toml --scenario config/scenario
 # Terminal 2: Start the visualiser (Bevy 3D window)
 DISPLAY=:0 cargo run -p visualiser
 
-# Optional: If you have trouble with wayland vs X11, try forcing X11:
+# Force the software Vulkan adapter on WSL2/llvmpipe:
+DISPLAY=:0 WGPU_ADAPTER_NAME=llvmpipe cargo run -p visualiser
+
+# Force X11 instead of Wayland:
 WAYLAND_DISPLAY= DISPLAY=:0 cargo run -p visualiser
 ```
 
