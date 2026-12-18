@@ -14,9 +14,14 @@ Robotics expert, author of the MAGIC/MAGICS paper on GBP multi-agent path planni
 - **Use context7** to look up library docs before writing code — APIs change between versions
 - **Follow the brainstorming → spec → review → plan → implement flow** (superpowers skills)
 
-## Current State
+## Current State (updated 2026-04-01)
 
-### Just Merged: PR #7 — M5 (Fleet + Full Visualiser + Config + GBP Fixes)
+### Merged since this handoff was written
+- **PR #8** — M6a: Visualiser Overhaul (camera, draw toggles, traces, metrics, inspector, grid)
+- **PR #9** — VisApi addon system (VisApi SystemParam, event system, 4 built-in addons, config-driven)
+- **PR #10** — M6b: Live Tuning & Debugging (in review — settings panel, live params, step/timescale, inspect, collision markers)
+
+### PR #7 — M5 (Fleet + Full Visualiser + Config + GBP Fixes)
 
 Branch `feature/m5-fleet-full-visualiser` merged to `main`. Key deliverables:
 
@@ -58,16 +63,16 @@ These are the reason M6.5 exists:
 
 5. **Communication model**: Edge-sharing filter may be causing collision gaps at merge points. M6c adds distance-based communication — implement this first before factor redesign to rule it out.
 
-## M6 Plans (Ready to Execute)
+## M6 Plans
 
 Four sub-projects, specs reviewed and plans written:
 
-| Sub-project | Spec | Plan | Tasks |
-|-------------|------|------|-------|
-| M6a: Visualiser Overhaul | `specs/2026-03-22-m6a-*` | `plans/2026-03-22-m6a-*` | 12 |
-| M6b: Live Tuning & Debugging | `specs/2026-03-22-m6b-*` | `plans/2026-03-22-m6b-*` | 8 |
-| M6c: Communication Model | `specs/2026-03-22-m6c-*` | `plans/2026-03-22-m6c-*` | 6 |
-| M6d: Simulator Robustness | `specs/2026-03-22-m6d-*` | `plans/2026-03-22-m6d-*` | 11 |
+| Sub-project | Spec | Plan | Tasks | Status |
+|-------------|------|------|-------|--------|
+| M6a: Visualiser Overhaul | `specs/2026-03-22-m6a-*` | `plans/2026-03-22-m6a-*` | 12 | Complete (PR #8) |
+| M6b: Live Tuning & Debugging | `specs/2026-03-22-m6b-*` | `plans/2026-03-22-m6b-*` | 8 | In Review (PR #10) |
+| M6c: Communication Model | `specs/2026-03-22-m6c-*` | `plans/2026-03-22-m6c-*` | 6 | Planned |
+| M6d: Simulator Robustness | `specs/2026-03-22-m6d-*` | `plans/2026-03-22-m6d-*` | 11 | Planned |
 
 **Execution order**: M6a → M6b → M6c → M6d. Each builds on the previous. Start on a new `feature/m6-*` branch from main.
 

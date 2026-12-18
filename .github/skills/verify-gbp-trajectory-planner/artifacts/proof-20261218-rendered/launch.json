@@ -1,0 +1,9 @@
+{
+  "port": 3110,
+  "revision": "e114fc921c0d3b4538682ca7257bf24134fe25a6",
+  "run_dir": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered",
+  "scenario": "/home/zartris/code/rust/GBPTrajectoryPlanner/config/scenarios/merge.toml",
+  "simulator_pid": 136996,
+  "visualiser_pid": 136997,
+  "visualiser_started": true
+}

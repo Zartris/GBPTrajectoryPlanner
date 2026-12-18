@@ -116,8 +116,8 @@ mod tests {
     fn smooth_ramp_up() {
         let mut dc = DynamicConstraints::new(2.5, 5.0, 2.5, -0.3);
         let mut velocities = [0.0f32; 10];
-        for i in 0..10 {
-            velocities[i] = dc.apply(2.5, 0.02);
+        for velocity in velocities.iter_mut() {
+            *velocity = dc.apply(2.5, 0.02);
         }
         // Each velocity should be >= previous (monotone ramp-up to target)
         for i in 1..10 {

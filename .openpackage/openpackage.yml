@@ -1,0 +1,5 @@
+name: repo
+dependencies:
+- name: .claude
+  path: ./.claude
+dev-dependencies: []

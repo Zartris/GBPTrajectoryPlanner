@@ -16,7 +16,10 @@ Build the GBP pipeline end-to-end first (M0-M4), then scale to N robots with ful
 | **M3** | 2 Robots, Rear-End Avoidance | GBP active, `InterRobotFactor`, belief tubes, factor links | Complete |
 | **M4** | Merge Collision Avoidance | Factor gating, 3D Jacobians, `VelocityBoundFactor` (BIPM), iterate_split | Complete |
 | **M5** | Fleet + Full Visualiser | N-robot fleet, TOML config system, environment STLs, 6 GBP factor fixes | Complete |
-| **M6** | Robustness + Debugging Tools | Camera controls, live tuning, click-to-inspect, communication model, blocked edges | Planned |
+| **M6a** | Visualiser Overhaul | Orbit/pan/zoom camera, draw toggles, traces, metrics, inspector, grid | Complete |
+| **M6b** | Live Tuning & Debugging | Settings panel, param sliders, single-step, click-to-inspect, collision markers | In Progress (PR #10) |
+| **M6c** | Communication Model | Distance-based comms, togglable edge filter, failure rate, comm circles | Planned |
+| **M6d** | Simulator Robustness | Blocked edges, map/scenario reload, despawn at goal, loop mode, log panel | Planned |
 | **M6.5** | Factor Rethinking | Rethink dynamics-as-motivation, add goal/tracking factors, fix merge collisions | Planned |
 | **M7** | GBP Agent on Firmware | ESP32 running real `RobotAgent`, postcard map delivery | Not Started |
 | **M8** | Bridge + Single Hardware Robot | One ESP32 visible alongside simulated robots in visualiser | Not Started |

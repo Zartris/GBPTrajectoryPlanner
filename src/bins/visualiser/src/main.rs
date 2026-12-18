@@ -232,7 +232,7 @@ fn main() {
             ),
         })
         .insert_resource(ClearColor(Color::srgb(0.05, 0.05, 0.1))) // dark blue background
-        .add_plugins(DefaultPlugins
+        .add_plugins(DefaultPlugins.build()
             .set(WindowPlugin {
                 primary_window: Some(Window {
                     title: "GBP Trajectory Planner".into(),
@@ -246,6 +246,7 @@ fn main() {
                 file_path: concat!(env!("CARGO_MANIFEST_DIR"), "/../../../assets").to_string(),
                 ..default()
             })
+            .disable::<bevy::log::LogPlugin>()
         )
         .add_plugins(EguiPlugin::default())
         .add_plugins(bevy_stl::StlPlugin)

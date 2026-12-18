@@ -1,0 +1,186 @@
+{
+  "checks": {
+    "simulator_listening": {
+      "ok": true
+    },
+    "simulator_process": {
+      "alive": true,
+      "command": "/home/zartris/code/rust/GBPTrajectoryPlanner/target/debug/simulator --config /home/zartris/code/rust/GBPTrajectoryPlanner/config/config.toml --scenario /home/zartris/code/rust/GBPTrajectoryPlanner/config/scenarios/merge.toml --bind 127.0.0.1:3109",
+      "expected_command": "target/debug/simulator",
+      "ok": true,
+      "pid": 113244
+    },
+    "visualiser": {
+      "ok": true,
+      "stand_in": "service-only production WebSocket run",
+      "started": false
+    },
+    "websocket_robots": {
+      "ids": [
+        0,
+        1
+      ],
+      "ok": true,
+      "sources": [
+        "Simulated"
+      ]
+    }
+  },
+  "ok": true,
+  "pids": {
+    "simulator": 113244
+  },
+  "samples": {
+    "0": {
+      "active_factors": [
+        1
+      ],
+      "active_ir_timesteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "belief_means": [
+        0.05309138,
+        0.30414236,
+        0.5551654,
+        0.8060896,
+        1.0568553,
+        1.3074245,
+        1.5577554,
+        1.8077887,
+        2.0574427,
+        2.3066955,
+        2.555521,
+        2.774052
+      ],
+      "belief_vars": [
+        0.0002702413,
+        0.00023528552,
+        0.00021521792,
+        0.00020445077,
+        0.00019996079,
+        0.00020048753,
+        0.00020620388,
+        0.00021877472,
+        0.00024182518,
+        0.00028181606,
+        0.00034967702,
+        0.002212954
+      ],
+      "current_edge": 3,
+      "ir_factor_count": 11,
+      "min_neighbour_dist_3d": 1.5514936,
+      "planned_edges": [
+        3,
+        24,
+        6,
+        32,
+        33,
+        7,
+        10,
+        36,
+        13,
+        37,
+        17,
+        18,
+        40
+      ],
+      "pos_3d": [
+        3.857034,
+        0.00012260658,
+        -8.944153
+      ],
+      "position_s": 0.02288,
+      "raw_gbp_velocity": 2.5105097,
+      "robot_id": 0,
+      "source": "Simulated",
+      "velocity": 0.272
+    },
+    "1": {
+      "active_factors": [
+        0
+      ],
+      "active_ir_timesteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "belief_means": [
+        0.010755128,
+        0.17246787,
+        0.33997634,
+        0.5125207,
+        0.68938416,
+        0.87004817,
+        1.0541846,
+        1.2416564,
+        1.4325174,
+        1.6269107,
+        1.8249643,
+        2.0267992
+      ],
+      "belief_vars": [
+        0.0009006142,
+        0.0024017056,
+        0.0032047348,
+        0.0035870336,
+        0.0037269902,
+        0.0037376697,
+        0.0036928705,
+        0.0036501323,
+        0.0036767647,
+        0.0038891323,
+        0.004528149,
+        0.006115188
+      ],
+      "current_edge": 20,
+      "ir_factor_count": 11,
+      "min_neighbour_dist_3d": 1.5599786,
+      "planned_edges": [
+        20,
+        21,
+        22,
+        23,
+        11,
+        12,
+        32,
+        33,
+        7,
+        10,
+        36,
+        13,
+        37,
+        17,
+        18,
+        40
+      ],
+      "pos_3d": [
+        5.3282003,
+        0.0,
+        -9.463
+      ],
+      "position_s": 0.027199998,
+      "raw_gbp_velocity": 1.6171275,
+      "robot_id": 1,
+      "source": "Simulated",
+      "velocity": 0.272
+    }
+  }
+}

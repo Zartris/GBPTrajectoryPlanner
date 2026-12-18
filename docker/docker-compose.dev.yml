@@ -19,11 +19,6 @@ services:
       - ../.opencode:/repo/.opencode
       - ../.vscode:/repo/.vscode
       # Mount global-level (user) configs
-      - ${HOME}/.claude:/home/${USER}/.claude
-      - ${HOME}/.copilot:/home/${USER}/.copilot
-      - ${HOME}/.github:/home/${USER}/.github
-      - ${HOME}/.opencode:/home/${USER}/.opencode
-      - ${HOME}/.config/opencode:/home/${USER}/.config/opencode
       - ${HOME}/.vscode:/home/${USER}/.vscode
       - ${HOME}/.ssh:/home/${USER}/.ssh:ro
       - ${HOME}/.gitconfig:/home/${USER}/.gitconfig:ro

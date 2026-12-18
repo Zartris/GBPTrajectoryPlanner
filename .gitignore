@@ -27,3 +27,6 @@ target/
 
 papers/
 tmp/
+
+# Personal Docker environment (extends shared dev image with personal AI tools)
+docker/docker-cli-agent/

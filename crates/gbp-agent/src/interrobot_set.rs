@@ -2,10 +2,10 @@
 //! Stores (robot_id, variable_k, factor_idx) triples.
 //! Supports multiple factors per robot (one per variable timestep).
 
-use heapless::Vec;
 use gbp_comms::RobotId;
 use gbp_core::FactorGraph;
 use gbp_map::{MAX_HORIZON, MAX_NEIGHBOURS};
+use heapless::Vec;
 
 /// Maximum IR factors: one per variable per neighbour.
 const MAX_IR_ENTRIES: usize = MAX_HORIZON * MAX_NEIGHBOURS;
@@ -16,18 +16,29 @@ pub struct InterRobotFactorSet {
 }
 
 impl InterRobotFactorSet {
-    pub fn new() -> Self { Self { entries: Vec::new() } }
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+        }
+    }
 
-    pub fn count(&self) -> usize { self.entries.len() }
+    pub fn count(&self) -> usize {
+        self.entries.len()
+    }
 
     /// Count factors for a specific robot.
     pub fn count_for(&self, robot_id: RobotId) -> usize {
-        self.entries.iter().filter(|(rid, _, _)| *rid == robot_id).count()
+        self.entries
+            .iter()
+            .filter(|(rid, _, _)| *rid == robot_id)
+            .count()
     }
 
     /// Check if a factor exists for (robot_id, variable_k).
     pub fn contains(&self, robot_id: RobotId, k: usize) -> bool {
-        self.entries.iter().any(|(rid, kk, _)| *rid == robot_id && *kk == k)
+        self.entries
+            .iter()
+            .any(|(rid, kk, _)| *rid == robot_id && *kk == k)
     }
 
     /// Check if any factor exists for a robot.
@@ -41,14 +52,16 @@ impl InterRobotFactorSet {
     }
 
     pub fn factor_idx(&self, robot_id: RobotId, k: usize) -> Option<usize> {
-        self.entries.iter()
+        self.entries
+            .iter()
             .find(|(rid, kk, _)| *rid == robot_id && *kk == k)
             .map(|(_, _, idx)| *idx)
     }
 
     /// Get all factor indices for a robot (for Jacobian updates).
     pub fn factors_for(&self, robot_id: RobotId) -> impl Iterator<Item = (usize, usize)> + '_ {
-        self.entries.iter()
+        self.entries
+            .iter()
             .filter(move |(rid, _, _)| *rid == robot_id)
             .map(|(_, k, idx)| (*k, *idx))
     }
@@ -64,11 +77,18 @@ impl InterRobotFactorSet {
         k: usize,
         graph: &mut FactorGraph<K, F>,
     ) {
-        let pos = match self.entries.iter().position(|(rid, kk, _)| *rid == robot_id && *kk == k) {
+        let pos = match self
+            .entries
+            .iter()
+            .position(|(rid, kk, _)| *rid == robot_id && *kk == k)
+        {
             Some(p) => p,
             None => return,
         };
-        if graph.factor_count() == 0 { self.entries.clear(); return; }
+        if graph.factor_count() == 0 {
+            self.entries.clear();
+            return;
+        }
         let (_, _, factor_idx) = self.entries.swap_remove(pos);
         let last_idx = graph.factor_count() - 1;
         graph.remove_factor(factor_idx);
@@ -89,12 +109,11 @@ impl InterRobotFactorSet {
         robot_id: RobotId,
         graph: &mut FactorGraph<K, F>,
     ) {
-        loop {
-            let pos = match self.entries.iter().position(|(rid, _, _)| *rid == robot_id) {
-                Some(p) => p,
-                None => break,
-            };
-            if graph.factor_count() == 0 { self.entries.clear(); return; }
+        while let Some(pos) = self.entries.iter().position(|(rid, _, _)| *rid == robot_id) {
+            if graph.factor_count() == 0 {
+                self.entries.clear();
+                return;
+            }
             let (_, _, factor_idx) = self.entries.swap_remove(pos);
             let last_idx = graph.factor_count() - 1;
             graph.remove_factor(factor_idx);
@@ -112,12 +131,12 @@ impl InterRobotFactorSet {
     }
 
     /// Remove ALL inter-robot factors from the graph.
-    pub fn remove_all<const K: usize, const F: usize>(
-        &mut self,
-        graph: &mut FactorGraph<K, F>,
-    ) {
+    pub fn remove_all<const K: usize, const F: usize>(&mut self, graph: &mut FactorGraph<K, F>) {
         while let Some((_, _, factor_idx)) = self.entries.pop() {
-            if graph.factor_count() == 0 { self.entries.clear(); return; }
+            if graph.factor_count() == 0 {
+                self.entries.clear();
+                return;
+            }
             let last_idx = graph.factor_count() - 1;
             graph.remove_factor(factor_idx);
 
