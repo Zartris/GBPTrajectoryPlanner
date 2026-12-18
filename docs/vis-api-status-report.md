@@ -95,16 +95,18 @@ New methods added to the `VisApi` SystemParam:
 
 ---
 
-## What's Missing (Deferred)
+## Future Expansion Ideas
 
-| Item | Target Milestone | Notes |
-|------|-----------------|-------|
-| WebSocket event forwarding | M6b | Stream events to external AI agents via WS |
-| Event log/replay | M6c | Record events for post-hoc analysis |
-| Custom factor injection | M6d | AI agent creates/removes IR factors via VisApi |
-| Spatial indexing for proximity | M6c | Replace O(n^2) with grid/kd-tree if fleet > 16 |
-| Full map geometry in VisApi | M6b | `eval_position(edge_id, s)` and path queries |
-| Screenshot verification test | M6b | Automated headless screenshot + pixel comparison |
+These are potential enhancements, not assigned to any milestone. The addon system is designed to grow organically as agents create addons for their specific needs.
+
+| Item | Notes |
+|------|-------|
+| WebSocket event forwarding | Stream events to external AI agents via WS |
+| Event log/replay | Record events for post-hoc analysis |
+| Custom factor injection | AI agent creates/removes IR factors via VisApi |
+| Spatial indexing for proximity | Replace O(n^2) with grid/kd-tree if fleet > 16 |
+| Full map geometry in VisApi | `eval_position(edge_id, s)` and path queries |
+| Screenshot verification test | Automated headless screenshot + pixel comparison |
 
 ---
 

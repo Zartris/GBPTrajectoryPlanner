@@ -256,28 +256,13 @@ VEL_BOUND: kappa=10, margin=1.0, max_prec=100, v_min=-0.3
 
 ---
 
-## M6 — Robustness + Polish
+## M6 — Robustness + Polish (SUPERSEDED)
 
-**Goal:** Blocked edge handling, live parameter tuning, map live-reload, log panel.
-
-> Note: map live-reload is listed as future work in `gbp_merge_design.md`. It is promoted to M6 here because it is required for the robustness goal (recover from map changes without losing in-flight robots) and because the simulator has direct file access — no Bevy asset hot-reload complexity needed on the server side.
-
-### What gets built
-
-**Simulator**
-- Blocked edge API: mark an edge unavailable, trigger A* replanning on all affected agents (agents currently on that edge gracefully abort to nearest valid node)
-- `ParameterUpdate` handling: changes to `σ_dyn`, `σ_r`, `d_safe` apply immediately to running agents
-- Map live-reload: reload `test_loop_map.yaml` from disk without simulator restart
-
-**Visualiser**
-- Block/unblock edge via map panel or a dedicated control
-- Log panel: timestamped messages from simulator (foundation for defmt pipeline in M8)
-- Parameter sliders in robot panel send `ParameterUpdate` messages live
-
-### Verification
-- Block an edge mid-run; affected robots replan around it
-- Adjust `d_safe` slider; clearance change visible in belief tubes within one update cycle
-- Reload map while robots are running; robots recover to valid positions
+> **This section is superseded by the M6a/M6b/M6c/M6d sub-project specs.** The original M6 was decomposed into 4 independent sub-projects with separate specs and plans. See:
+> - `specs/2026-03-22-m6a-visualiser-overhaul-design.md` (Complete — PR #8)
+> - `specs/2026-03-22-m6b-live-tuning-debugging-design.md` (In Progress — PR #10)
+> - `specs/2026-03-22-m6c-communication-model-design.md` (Planned)
+> - `specs/2026-03-22-m6d-simulator-robustness-design.md` (Planned)
 
 ---
 
