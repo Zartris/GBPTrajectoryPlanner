@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FleetRenderer } from './renderer';
 import { SimulationStore } from './store';
 import {
+  parseGbpConfig,
   parseViewerMap,
   parseViewerStatus,
+  type GbpConfig,
   type LayerKey,
   type LayerVisibility,
   type RobotOrientation,
@@ -53,6 +55,68 @@ const LAYER_KEYS = [
   'grid',
 ] satisfies LayerKey[];
 
+interface TuningParameter {
+  key: keyof GbpConfig;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  digits: number;
+}
+
+interface TuningGroup {
+  id: string;
+  label: string;
+  parameters: TuningParameter[];
+}
+
+const TUNING_GROUPS: TuningGroup[] = [
+  {
+    id: 'solver',
+    label: 'Solver',
+    parameters: [
+      { key: 'msg_damping', label: 'Message damping', min: 0, max: 1, step: 0.01, digits: 2 },
+      { key: 'internal_iters', label: 'Internal iterations', min: 1, max: 50, step: 1, digits: 0 },
+      { key: 'external_iters', label: 'External iterations', min: 1, max: 50, step: 1, digits: 0 },
+      { key: 'gbp_timestep', label: 'Planning timestep', min: 0.02, max: 0.5, step: 0.01, digits: 2 },
+      { key: 'init_variance', label: 'Initial variance', min: 1, max: 500, step: 1, digits: 0 },
+      { key: 'anchor_precision', label: 'Anchor precision', min: 10, max: 5_000, step: 10, digits: 0 },
+    ],
+  },
+  {
+    id: 'factors',
+    label: 'Factors',
+    parameters: [
+      { key: 'sigma_dynamics', label: 'Dynamics sigma', min: 0.05, max: 2, step: 0.01, digits: 2 },
+      { key: 'd_safe', label: 'Safe distance', min: 0.2, max: 5, step: 0.05, digits: 2 },
+      { key: 'sigma_interrobot', label: 'Inter-robot sigma', min: 0.01, max: 1, step: 0.01, digits: 2 },
+      { key: 'ir_activation_range', label: 'Activation range', min: 0.5, max: 10, step: 0.1, digits: 1 },
+      { key: 'ir_decay_alpha', label: 'Decay rate', min: 0.1, max: 10, step: 0.1, digits: 1 },
+      { key: 'front_damping', label: 'Front damping', min: 0, max: 1, step: 0.01, digits: 2 },
+    ],
+  },
+  {
+    id: 'velocity',
+    label: 'Velocity bounds',
+    parameters: [
+      { key: 'v_min', label: 'Minimum velocity', min: -1, max: 1, step: 0.05, digits: 2 },
+      { key: 'v_max_default', label: 'Maximum velocity', min: 0.1, max: 5, step: 0.05, digits: 2 },
+      { key: 'vb_kappa', label: 'Barrier kappa', min: 0.1, max: 50, step: 0.1, digits: 1 },
+      { key: 'vb_margin', label: 'Barrier margin', min: 0.05, max: 2, step: 0.05, digits: 2 },
+      { key: 'vb_max_precision', label: 'Maximum precision', min: 1, max: 1_000, step: 1, digits: 0 },
+    ],
+  },
+  {
+    id: 'constraints',
+    label: 'Constraints',
+    parameters: [
+      { key: 'max_accel', label: 'Maximum acceleration', min: 0.1, max: 10, step: 0.1, digits: 1 },
+      { key: 'max_jerk', label: 'Maximum jerk', min: 0.1, max: 20, step: 0.1, digits: 1 },
+      { key: 'max_speed', label: 'Maximum speed', min: 0.1, max: 5, step: 0.05, digits: 2 },
+    ],
+  },
+];
+
 function formatDistance(value: number): string {
   return value > 90 ? '—' : `${value.toFixed(2)} m`;
 }
@@ -84,6 +148,8 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
   const [pace, setPace] = useState(1);
+  const [liveConfig, setLiveConfig] = useState<GbpConfig | null>(null);
+  const [defaultConfig, setDefaultConfig] = useState<GbpConfig | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -102,17 +168,28 @@ export default function App() {
 
     const load = async (): Promise<void> => {
       try {
-        const [statusResponse, mapResponse] = await Promise.all([
+        const [statusResponse, mapResponse, configResponse, defaultsResponse] = await Promise.all([
           fetch('/api/status', { cache: 'no-store' }),
           fetch('/api/map', { cache: 'no-store' }),
+          fetch('/api/config', { cache: 'no-store' }),
+          fetch('/api/config/defaults', { cache: 'no-store' }),
         ]);
-        if (!statusResponse.ok || !mapResponse.ok) {
-          throw new Error(`Viewer API returned ${statusResponse.status}/${mapResponse.status}`);
+        if (!statusResponse.ok || !mapResponse.ok || !configResponse.ok || !defaultsResponse.ok) {
+          throw new Error(
+            `Viewer API returned ${statusResponse.status}/${mapResponse.status}/`
+            + `${configResponse.status}/${defaultsResponse.status}`,
+          );
         }
         const nextStatus = parseViewerStatus(await statusResponse.json());
         const map = parseViewerMap(await mapResponse.json());
-        if (!nextStatus || !map) throw new Error('Viewer API returned an invalid payload');
+        const config = parseGbpConfig(await configResponse.json());
+        const defaults = parseGbpConfig(await defaultsResponse.json());
+        if (!nextStatus || !map || !config || !defaults) {
+          throw new Error('Viewer API returned an invalid payload');
+        }
         setStatus(nextStatus);
+        setLiveConfig(config);
+        setDefaultConfig(defaults);
         renderer.setMap(map);
         store.connect();
       } catch (error) {
@@ -166,6 +243,18 @@ export default function App() {
     store.selectRobot(robotId);
   };
 
+  const updateParameter = (key: keyof GbpConfig, value: number): void => {
+    if (!liveConfig) return;
+    const next = { ...liveConfig, [key]: value };
+    if (next.v_min >= next.v_max_default) return;
+    if (store.setParams(next)) setLiveConfig(next);
+  };
+
+  const resetParameters = (): void => {
+    if (!defaultConfig) return;
+    if (store.setParams(defaultConfig)) setLiveConfig({ ...defaultConfig });
+  };
+
   return (
     <div className="shell" data-testid="viewer-root" data-ready={ready ? 'true' : 'false'}>
       <header className="topbar">
@@ -186,23 +275,32 @@ export default function App() {
         </div>
         <label className="pace-control">
           Pace
-          <select
+          <input
+            type="range"
             aria-label="Simulation pace"
             data-testid="simulation-pace"
+            min="0.1"
+            max="10"
+            step="0.1"
             value={pace}
             onChange={(event) => {
               const next = Number(event.target.value);
               setPace(next);
               store.setTimescale(next);
             }}
-          >
-            <option value={0.25}>0.25x</option>
-            <option value={0.5}>0.5x</option>
-            <option value={1}>1x</option>
-            <option value={2}>2x</option>
-            <option value={4}>4x</option>
-          </select>
+          />
+          <output data-testid="simulation-pace-value">{pace.toFixed(1)}x</output>
         </label>
+        <button
+          className="step-button"
+          type="button"
+          data-testid="simulation-step"
+          aria-label="Step simulation once"
+          disabled={!connected || !telemetry.paused}
+          onClick={() => store.step()}
+        >
+          Step
+        </button>
         <button
           className={`primary ${telemetry.paused ? 'resume' : ''}`}
           type="button"
@@ -311,6 +409,57 @@ export default function App() {
               Reset
             </button>
           </div>
+        </aside>
+
+        <aside className="viewer-panel tuning-panel" data-testid="tuning-panel" aria-label="GBP live tuning">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">Live tuning</span>
+              <h2>GBP parameters</h2>
+            </div>
+            <button
+              type="button"
+              className="reset-button"
+              data-testid="reset-defaults"
+              disabled={!connected || !defaultConfig}
+              onClick={resetParameters}
+            >
+              Reset to Defaults
+            </button>
+          </div>
+          {liveConfig ? TUNING_GROUPS.map((group) => (
+            <section
+              className="tuning-group"
+              data-testid={`tuning-group-${group.id}`}
+              key={group.id}
+            >
+              <h3>{group.label}</h3>
+              {group.parameters.map((parameter) => {
+                const value = liveConfig[parameter.key];
+                return (
+                  <label className="tuning-parameter" key={parameter.key}>
+                    <span>{parameter.label}</span>
+                    <output data-testid={`tuning-value-${parameter.key}`}>
+                      {value.toFixed(parameter.digits)}
+                    </output>
+                    <input
+                      type="range"
+                      aria-label={parameter.label}
+                      data-testid={`tuning-${parameter.key}`}
+                      min={Math.min(parameter.min, value)}
+                      max={Math.max(parameter.max, value)}
+                      step={parameter.step}
+                      value={value}
+                      disabled={!connected}
+                      onChange={(event) => updateParameter(parameter.key, Number(event.target.value))}
+                    />
+                  </label>
+                );
+              })}
+            </section>
+          )) : (
+            <p className="empty-state">Waiting for simulator config...</p>
+          )}
         </aside>
 
         {selected && (

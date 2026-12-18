@@ -12,6 +12,16 @@ function option(name, fallback = undefined) {
   return process.argv[index + 1] ?? fallback;
 }
 
+async function setRange(locator, value) {
+  await locator.evaluate((element, next) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) throw new Error('Range value setter unavailable');
+    setter.call(element, String(next));
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
 const url = option('url', process.env.VIEWER_URL ?? 'http://127.0.0.1:5173');
 const outputPath = option('output');
 if (!outputPath) throw new Error('--output is required');
@@ -150,26 +160,23 @@ try {
   await caption('2/9', 'Robot selection and live telemetry', 'Robot 0 selected. Commanded speed, edge, distance, and GBP factors are visible.', 1_000, 'pass');
   actions.push('select-and-inspect-robot');
 
-  await page.getByTestId('simulation-pace').selectOption('4');
-  await page.waitForFunction(
-    () => [0, 1].some((robotId) => {
-      const orientation = window.__gbpViewer.orientation(robotId);
-      return orientation !== null && Math.abs(orientation.pitch) > 1;
-    }),
+  await setRange(page.getByTestId('simulation-pace'), 4);
+  const uphillHandle = await page.waitForFunction(
+    () => {
+      for (const robotId of [0, 1]) {
+        const orientation = window.__gbpViewer.orientation(robotId);
+        const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
+        if (robot && orientation && Math.abs(orientation.pitch) > 1) {
+          return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
+        }
+      }
+      return false;
+    },
     undefined,
     { timeout: 12_000, polling: 50 },
   );
-  const uphill = await page.evaluate(() => {
-    for (const robotId of [0, 1]) {
-      const orientation = window.__gbpViewer.orientation(robotId);
-      const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
-      if (robot && orientation && Math.abs(orientation.pitch) > 1) {
-        return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
-      }
-    }
-    return null;
-  });
-  await page.getByTestId('simulation-pace').selectOption('1');
+  const uphill = await uphillHandle.jsonValue();
+  await setRange(page.getByTestId('simulation-pace'), 1);
   if (!uphill) throw new Error('No uphill pitch was observed');
   result.uphill = uphill;
   await page.evaluate((robotId) => window.__gbpViewer.selectRobot(robotId), uphill.robotId);
@@ -213,11 +220,11 @@ try {
   actions.push('camera-top-perspective-follow-reset');
 
   const pace = page.getByTestId('simulation-pace');
-  await pace.selectOption('2');
+  await setRange(pace, 2);
   if (await pace.inputValue() !== '2') throw new Error('2x pace did not activate');
   await caption('7/9', 'Simulation pace is live', 'The browser sent set_timescale 2x through the simulator WebSocket.', 900, 'pass');
   await page.waitForTimeout(700);
-  await pace.selectOption('1');
+  await setRange(pace, 1);
   actions.push('set-pace-2x-and-restore');
 
   const beforePause = await page.evaluate(() => window.__gbpViewer.snapshot());

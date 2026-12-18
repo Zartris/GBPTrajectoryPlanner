@@ -6,9 +6,10 @@ use axum::{
     routing::get,
     Json, Router,
 };
+use gbp_core::GbpConfig;
 use gbp_map::map::{Map, NodeType};
 use std::sync::Arc;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tracing::{info, warn};
 
 pub type WsTx = broadcast::Sender<String>;
@@ -56,15 +57,23 @@ struct AppState {
     tx: WsTx,
     cmd_tx: mpsc::Sender<String>,
     viewer: Arc<ViewerData>,
+    config: watch::Receiver<GbpConfig>,
 }
 
 /// Build the axum router. Separated from bind so it can be tested.
-pub fn build_router(tx: WsTx, cmd_tx: mpsc::Sender<String>, viewer: Arc<ViewerData>) -> Router {
-    let state = AppState { tx, cmd_tx, viewer };
+pub fn build_router(
+    tx: WsTx,
+    cmd_tx: mpsc::Sender<String>,
+    viewer: Arc<ViewerData>,
+    config: watch::Receiver<GbpConfig>,
+) -> Router {
+    let state = AppState { tx, cmd_tx, viewer, config };
     Router::new()
         .route("/ws", get(ws_handler))
         .route("/api/status", get(status_handler))
         .route("/api/map", get(map_handler))
+        .route("/api/config", get(config_handler))
+        .route("/api/config/defaults", get(default_config_handler))
         .with_state(state)
 }
 
@@ -144,6 +153,14 @@ async fn map_handler(State(state): State<AppState>) -> impl IntoResponse {
     Json(state.viewer.map.clone())
 }
 
+async fn config_handler(State(state): State<AppState>) -> impl IntoResponse {
+    Json(*state.config.borrow())
+}
+
+async fn default_config_handler() -> impl IntoResponse {
+    Json(GbpConfig::default())
+}
+
 async fn ws_handler(ws: WebSocketUpgrade, State(state): State<AppState>) -> Response {
     ws.on_upgrade(move |socket| handle_socket(socket, state.tx, state.cmd_tx))
 }
@@ -192,11 +209,23 @@ mod tests {
         let (tx, _rx) = broadcast::channel::<String>(16);
         let (cmd_tx, _cmd_rx) = mpsc::channel::<String>(8);
         let viewer = Arc::new(build_viewer_data(&Map::new("test"), "test", 0, 1.3));
-        let _router = build_router(tx, cmd_tx, viewer);
+        let (_config_tx, config_rx) = watch::channel(GbpConfig::default());
+        let _router = build_router(tx, cmd_tx, viewer, config_rx);
     }
 
     #[test]
     fn viewer_coordinates_are_y_up() {
         assert_eq!(map_to_world([2.0, 3.0, 4.0]), [2.0, 4.0, -3.0]);
+    }
+
+    #[test]
+    fn config_reader_tracks_live_updates() {
+        let (config_tx, config_rx) = watch::channel(GbpConfig::default());
+        let updated = GbpConfig {
+            d_safe: 2.4,
+            ..GbpConfig::default()
+        };
+        config_tx.send(updated).unwrap();
+        assert_eq!(*config_rx.borrow(), updated);
     }
 }

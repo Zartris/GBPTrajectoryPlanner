@@ -11,6 +11,16 @@ function option(name, fallback = undefined) {
   return process.argv[index + 1] ?? fallback;
 }
 
+async function setRange(locator, value) {
+  await locator.evaluate((element, next) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) throw new Error('Range value setter unavailable');
+    setter.call(element, String(next));
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
 const url = option('url', process.env.VIEWER_URL ?? 'http://127.0.0.1:5173');
 const outputPath = option('output');
 if (!outputPath) throw new Error('--output is required');
@@ -62,31 +72,28 @@ try {
   await page.getByTestId('robot-panel-0').waitFor();
   result.actions.push('select-robot-0');
 
-  await page.getByTestId('simulation-pace').selectOption('4');
-  await page.waitForFunction(
-    () => [0, 1].some((robotId) => {
-      const orientation = window.__gbpViewer.orientation(robotId);
-      return orientation !== null && Math.abs(orientation.pitch) > 1;
-    }),
+  await setRange(page.getByTestId('simulation-pace'), 4);
+  const orientationHandle = await page.waitForFunction(
+    () => {
+      for (const robotId of [0, 1]) {
+        const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
+        const orientation = window.__gbpViewer.orientation(robotId);
+        if (
+          robot
+          && orientation
+          && Math.abs(orientation.pitch) > 1
+          && orientation.roll === 0
+        ) {
+          return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
+        }
+      }
+      return false;
+    },
     undefined,
     { timeout: 12_000, polling: 50 },
   );
-  const orientationProof = await page.evaluate(() => {
-    for (const robotId of [0, 1]) {
-      const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
-      const orientation = window.__gbpViewer.orientation(robotId);
-      if (
-        robot
-        && orientation
-        && Math.abs(orientation.pitch) > 1
-        && orientation.roll === 0
-      ) {
-        return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
-      }
-    }
-    return null;
-  });
-  await page.getByTestId('simulation-pace').selectOption('1');
+  const orientationProof = await orientationHandle.jsonValue();
+  await setRange(page.getByTestId('simulation-pace'), 1);
   if (!orientationProof) throw new Error('No uphill robot orientation was observed');
   result.orientation = orientationProof;
   result.actions.push('uphill-pitch');

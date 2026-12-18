@@ -28,6 +28,29 @@ export interface ViewerMap {
   edges: ViewerEdge[];
 }
 
+export interface GbpConfig {
+  msg_damping: number;
+  internal_iters: number;
+  external_iters: number;
+  sigma_dynamics: number;
+  gbp_timestep: number;
+  d_safe: number;
+  sigma_interrobot: number;
+  ir_activation_range: number;
+  ir_decay_alpha: number;
+  front_damping: number;
+  v_min: number;
+  v_max_default: number;
+  vb_kappa: number;
+  vb_margin: number;
+  vb_max_precision: number;
+  max_accel: number;
+  max_jerk: number;
+  max_speed: number;
+  init_variance: number;
+  anchor_precision: number;
+}
+
 export interface RobotState {
   robot_id: number;
   current_edge: number;
@@ -88,6 +111,7 @@ export type SimulationCommand =
   | { command: 'resume' }
   | { command: 'step'; ticks: number }
   | { command: 'set_timescale'; scale: number }
+  | { command: 'set_params'; params: GbpConfig }
   | { command: 'inspect'; robot_id: number; variable_k: number };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,6 +209,56 @@ export function parseViewerMap(value: unknown): ViewerMap | null {
     });
   }
   return { map_id: value.map_id, nodes, edges };
+}
+
+export function parseGbpConfig(value: unknown): GbpConfig | null {
+  if (
+    !isRecord(value)
+    || !isFiniteNumber(value.msg_damping)
+    || !Number.isInteger(value.internal_iters)
+    || !Number.isInteger(value.external_iters)
+    || !isFiniteNumber(value.sigma_dynamics)
+    || !isFiniteNumber(value.gbp_timestep)
+    || !isFiniteNumber(value.d_safe)
+    || !isFiniteNumber(value.sigma_interrobot)
+    || !isFiniteNumber(value.ir_activation_range)
+    || !isFiniteNumber(value.ir_decay_alpha)
+    || !isFiniteNumber(value.front_damping)
+    || !isFiniteNumber(value.v_min)
+    || !isFiniteNumber(value.v_max_default)
+    || !isFiniteNumber(value.vb_kappa)
+    || !isFiniteNumber(value.vb_margin)
+    || !isFiniteNumber(value.vb_max_precision)
+    || !isFiniteNumber(value.max_accel)
+    || !isFiniteNumber(value.max_jerk)
+    || !isFiniteNumber(value.max_speed)
+    || !isFiniteNumber(value.init_variance)
+    || !isFiniteNumber(value.anchor_precision)
+  ) {
+    return null;
+  }
+  return {
+    msg_damping: value.msg_damping,
+    internal_iters: Number(value.internal_iters),
+    external_iters: Number(value.external_iters),
+    sigma_dynamics: value.sigma_dynamics,
+    gbp_timestep: value.gbp_timestep,
+    d_safe: value.d_safe,
+    sigma_interrobot: value.sigma_interrobot,
+    ir_activation_range: value.ir_activation_range,
+    ir_decay_alpha: value.ir_decay_alpha,
+    front_damping: value.front_damping,
+    v_min: value.v_min,
+    v_max_default: value.v_max_default,
+    vb_kappa: value.vb_kappa,
+    vb_margin: value.vb_margin,
+    vb_max_precision: value.vb_max_precision,
+    max_accel: value.max_accel,
+    max_jerk: value.max_jerk,
+    max_speed: value.max_speed,
+    init_variance: value.init_variance,
+    anchor_precision: value.anchor_precision,
+  };
 }
 
 export function parseRobotState(value: unknown): RobotState | null {
