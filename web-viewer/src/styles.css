@@ -540,7 +540,12 @@ button.primary:hover:not(:disabled) {
   .run-id span:last-child { display: none; }
   .layers-panel { display: none; }
   .fleet-panel { width: 180px; }
-  .inspector-panel { top: auto; bottom: 42px; width: calc(100% - 28px); }
+  .inspector-panel {
+    top: auto;
+    bottom: 42px;
+    width: calc(100% - 28px);
+    max-height: calc(100% - 56px);
+  }
   .map-caption { left: 14px; }
 }
 

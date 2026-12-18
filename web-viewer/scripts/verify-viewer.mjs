@@ -54,6 +54,83 @@ async function expectText(testId, expected) {
   }
 }
 
+async function verifyInspectorViewport(name, viewport, expectedWidth) {
+  await page.setViewportSize(viewport);
+  const geometry = await page.getByTestId('robot-panel-0').evaluate((panel) => {
+    const stage = panel.closest('.stage');
+    const topbar = document.querySelector('.topbar');
+    const factorWrap = panel.querySelector('[data-testid="inspect-factors"]');
+    if (!stage || !topbar || !factorWrap) {
+      throw new Error('Inspector responsive check is missing a required element');
+    }
+
+    panel.scrollTop = 0;
+    const panelRect = panel.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const topbarRect = topbar.getBoundingClientRect();
+    const closeRect = panel.querySelector('.icon-button')?.getBoundingClientRect();
+    if (!closeRect) throw new Error('Inspector close button is missing');
+
+    panel.scrollTop = panel.scrollHeight;
+    factorWrap.scrollTop = factorWrap.scrollHeight;
+    const lastFactorRect = factorWrap.querySelector('tbody tr:last-child')?.getBoundingClientRect();
+    const factorWrapRect = factorWrap.getBoundingClientRect();
+    if (!lastFactorRect) throw new Error('Inspector factor rows are missing');
+
+    return {
+      panel: {
+        top: panelRect.top,
+        right: panelRect.right,
+        bottom: panelRect.bottom,
+        left: panelRect.left,
+        width: panelRect.width,
+      },
+      stage: {
+        top: stageRect.top,
+        right: stageRect.right,
+        bottom: stageRect.bottom,
+        width: stageRect.width,
+      },
+      topbarBottom: topbarRect.bottom,
+      closeButtonVisible: closeRect.top >= panelRect.top && closeRect.bottom <= panelRect.bottom,
+      clientHeight: panel.clientHeight,
+      scrollHeight: panel.scrollHeight,
+      lastFactorVisible:
+        factorWrapRect.top >= panelRect.top
+        && factorWrapRect.bottom <= panelRect.bottom
+        && lastFactorRect.top >= factorWrapRect.top
+        && lastFactorRect.bottom <= factorWrapRect.bottom,
+    };
+  });
+
+  if (geometry.panel.top < geometry.topbarBottom - 0.5) {
+    throw new Error(`${name}: inspector is clipped beneath the topbar`);
+  }
+  if (
+    geometry.panel.bottom > geometry.stage.bottom + 0.5
+    || geometry.panel.top < geometry.stage.top - 0.5
+  ) {
+    throw new Error(`${name}: inspector extends outside the stage`);
+  }
+  if (Math.abs(geometry.panel.width - expectedWidth) > 0.5) {
+    throw new Error(
+      `${name}: inspector width expected ${expectedWidth}, received ${geometry.panel.width}`,
+    );
+  }
+  if (!geometry.closeButtonVisible) {
+    throw new Error(`${name}: inspector close button is not visible`);
+  }
+  if (!geometry.lastFactorVisible) {
+    throw new Error(`${name}: inspector bottom content cannot be reached`);
+  }
+
+  await page.screenshot({
+    path: path.join(output, `inspector-${name}.png`),
+    fullPage: true,
+  });
+  return geometry;
+}
+
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-testid="viewer-root"][data-ready="true"]').waitFor({ timeout: 20_000 });
@@ -182,6 +259,21 @@ try {
   }
   result.inspect = inspect;
   result.actions.push('inspect-factor-parity');
+
+  result.responsive = {
+    laptop: await verifyInspectorViewport(
+      'laptop',
+      { width: 1280, height: 720 },
+      370,
+    ),
+    mobile: await verifyInspectorViewport(
+      'mobile',
+      { width: 375, height: 667 },
+      347,
+    ),
+  };
+  result.actions.push('inspect-responsive-viewports');
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByTestId('pause-resume').click();
   await page.waitForFunction(
