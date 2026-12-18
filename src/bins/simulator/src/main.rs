@@ -424,6 +424,7 @@ async fn main() {
         scenario.scenario.name.clone(),
         assignments.len(),
         config.d_safe,
+        config.ir_activation_range,
     ));
     let router = ws_server::build_router(tx_json, cmd_tx, viewer_data);
     let listener = tokio::net::TcpListener::bind(&args.bind).await

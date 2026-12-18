@@ -19,6 +19,7 @@ pub struct ViewerStatus {
     pub map_id: String,
     pub robot_count: usize,
     pub d_safe: f32,
+    pub activation_range: f32,
     pub websocket_path: &'static str,
 }
 
@@ -73,6 +74,7 @@ pub fn build_viewer_data(
     scenario: impl Into<String>,
     robot_count: usize,
     d_safe: f32,
+    activation_range: f32,
 ) -> ViewerData {
     let map_id = map.map_id.to_string();
     let nodes = map
@@ -111,6 +113,7 @@ pub fn build_viewer_data(
             map_id: map_id.clone(),
             robot_count,
             d_safe,
+            activation_range,
             websocket_path: "/ws",
         },
         map: ViewerMap {
@@ -191,7 +194,9 @@ mod tests {
     async fn ws_router_builds_without_panic() {
         let (tx, _rx) = broadcast::channel::<String>(16);
         let (cmd_tx, _cmd_rx) = mpsc::channel::<String>(8);
-        let viewer = Arc::new(build_viewer_data(&Map::new("test"), "test", 0, 1.3));
+        let viewer = Arc::new(build_viewer_data(&Map::new("test"), "test", 0, 1.3, 3.0));
+        assert_eq!(viewer.status.d_safe, 1.3);
+        assert_eq!(viewer.status.activation_range, 3.0);
         let _router = build_router(tx, cmd_tx, viewer);
     }
 

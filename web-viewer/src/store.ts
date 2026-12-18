@@ -2,7 +2,7 @@ import {
   parseCollision,
   parseInspectResponse,
   parseRobotState,
-  type CollisionEvent,
+  type CollisionRecord,
   type ConnectionState,
   type InspectResponse,
   type RobotState,
@@ -21,13 +21,13 @@ export interface ViewerTelemetry {
   selectedRobot: number | null;
   robots: RobotState[];
   metrics: StoreMetrics;
-  collisions: CollisionEvent[];
+  collisions: CollisionRecord[];
   inspect: InspectResponse | null;
 }
 
 export class SimulationStore {
   readonly robots = new Map<number, RobotState>();
-  readonly collisions: CollisionEvent[] = [];
+  readonly collisions: CollisionRecord[] = [];
   connection: ConnectionState = { kind: 'connecting' };
   paused = false;
   selectedRobot: number | null = null;
@@ -148,7 +148,7 @@ export class SimulationStore {
 
     const collision = parseCollision(raw);
     if (collision) {
-      this.collisions.push(collision);
+      this.collisions.push({ ...collision, receivedAt: performance.now() });
       if (this.collisions.length > 12) this.collisions.shift();
       this.emit();
       return;

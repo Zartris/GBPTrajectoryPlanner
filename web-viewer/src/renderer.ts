@@ -1,18 +1,27 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import type { SimulationStore } from './store';
 import type {
   CameraPreset,
+  LayerKey,
   LayerVisibility,
   Point3,
-  RobotState,
   RobotOrientation,
+  RobotState,
   ViewerEdge,
   ViewerMap,
 } from './types';
 
 const ROBOT_COLORS = [0x3987e5, 0xd95926, 0x199e70, 0xc98500, 0xd55181, 0x0ca30c];
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const MODEL_SCALE = 0.001;
+const MODEL_ROTATION_X = -Math.PI / 2;
+const CHASSIS_WIDTH = 0.9;
+const CHASSIS_HEIGHT = 0.126;
+const CHASSIS_LENGTH = 1.15;
+const COLLISION_LIFETIME_MS = 3_000;
+const TRACE_SAMPLE_LIMIT = 10_000;
 const NODE_COLORS = {
   waypoint: 0x8892b0,
   merge: 0x39c47d,
@@ -25,6 +34,37 @@ const NODE_COLORS = {
 interface RendererOptions {
   onSelect: (robotId: number | null) => void;
   onFps: (fps: number) => void;
+  onAssetError: (message: string) => void;
+}
+
+export interface LayerRenderState {
+  visible: boolean;
+  objectCount: number;
+  renderedObjectCount: number;
+  vertexCount: number;
+}
+
+export interface ViewerRenderSnapshot {
+  assets: {
+    loaded: number;
+    expected: number;
+    ready: boolean;
+    errors: string[];
+  };
+  layers: Record<LayerKey, LayerRenderState>;
+  render: {
+    calls: number;
+    triangles: number;
+    lines: number;
+    points: number;
+  };
+  traceSamples: Record<number, number>;
+}
+
+interface FactorLink {
+  start: Point3;
+  end: Point3;
+  distance: number;
 }
 
 export class FleetRenderer {
@@ -34,35 +74,65 @@ export class FleetRenderer {
   private readonly controls: OrbitControls;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
+  private readonly stlLoader = new STLLoader();
   private readonly trackGroup = new THREE.Group();
+  private readonly mainlineGroup = new THREE.Group();
+  private readonly markerGroup = new THREE.Group();
   private readonly nodeGroup = new THREE.Group();
+  private readonly edgeGroup = new THREE.Group();
   private readonly robotGroup = new THREE.Group();
   private readonly pathGroup = new THREE.Group();
   private readonly beliefGroup = new THREE.Group();
   private readonly factorGroup = new THREE.Group();
+  private readonly uncertaintyGroup = new THREE.Group();
+  private readonly traceGroup = new THREE.Group();
+  private readonly communicationGroup = new THREE.Group();
+  private readonly safetyDistanceGroup = new THREE.Group();
+  private readonly colliderGroup = new THREE.Group();
   private readonly collisionGroup = new THREE.Group();
   private readonly grid: THREE.GridHelper;
   private readonly robotMeshes = new Map<number, THREE.Group>();
+  private readonly communicationMeshes = new Map<
+    number,
+    THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>
+  >();
+  private readonly colliderMeshes = new Map<number, THREE.LineSegments>();
+  private readonly traceHistory = new Map<number, THREE.Vector3[]>();
   private readonly resizeObserver: ResizeObserver;
   private map: ViewerMap | null = null;
   private layers: LayerVisibility = {
     track: true,
+    mainlines: true,
+    markers: true,
     nodes: true,
+    edges: true,
     robots: true,
     paths: true,
     beliefs: true,
     factors: true,
-    grid: true,
+    uncertainty: false,
+    traces: false,
+    communication: false,
+    safetyDistance: false,
+    colliders: false,
+    collisions: false,
+    grid: false,
   };
   private animationFrame = 0;
   private running = true;
+  private disposed = false;
   private follow = false;
   private lastStoreVersion = -1;
-  private lastFrameAt = performance.now();
   private fpsWindowStarted = performance.now();
   private fpsFrames = 0;
   private mapCenter = new THREE.Vector3();
   private mapSpan = 20;
+  private dSafe = 1.3;
+  private activationRange = 3;
+  private chassisGeometry: THREE.BufferGeometry | null = null;
+  private loadedModels = 0;
+  private readonly modelErrors: string[] = [];
+  private pausedAt: number | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -98,27 +168,44 @@ export class FleetRenderer {
       sun,
       this.grid,
       this.trackGroup,
+      this.mainlineGroup,
+      this.markerGroup,
       this.nodeGroup,
+      this.edgeGroup,
       this.robotGroup,
       this.pathGroup,
       this.beliefGroup,
       this.factorGroup,
+      this.uncertaintyGroup,
+      this.traceGroup,
+      this.communicationGroup,
+      this.safetyDistanceGroup,
+      this.colliderGroup,
       this.collisionGroup,
     );
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
     canvas.addEventListener('click', this.onCanvasClick);
     this.resize();
+    this.loadModels();
     this.animationFrame = requestAnimationFrame(this.frame);
   }
 
   setMap(map: ViewerMap): void {
     this.map = map;
-    this.disposeChildren(this.trackGroup);
     this.disposeChildren(this.nodeGroup);
+    this.disposeChildren(this.edgeGroup);
     this.buildMap(map);
     this.frameMap();
     this.syncLayers();
+  }
+
+  setRangeParameters(dSafe: number, activationRange: number): void {
+    this.dSafe = dSafe;
+    this.activationRange = activationRange;
+    this.rebuildCommunicationCircles();
+    this.rebuildFactors();
+    this.rebuildSafetyDistanceMarkers();
   }
 
   setLayers(layers: LayerVisibility): void {
@@ -156,6 +243,44 @@ export class FleetRenderer {
     };
   }
 
+  renderSnapshot(): ViewerRenderSnapshot {
+    return {
+      assets: {
+        loaded: this.loadedModels,
+        expected: 4,
+        ready: this.loadedModels === 4 && this.modelErrors.length === 0,
+        errors: [...this.modelErrors],
+      },
+      layers: {
+        track: this.layerState(this.trackGroup),
+        mainlines: this.layerState(this.mainlineGroup),
+        markers: this.layerState(this.markerGroup),
+        nodes: this.layerState(this.nodeGroup),
+        edges: this.layerState(this.edgeGroup),
+        robots: this.layerState(this.robotGroup),
+        paths: this.layerState(this.pathGroup),
+        beliefs: this.layerState(this.beliefGroup),
+        factors: this.layerState(this.factorGroup),
+        uncertainty: this.layerState(this.uncertaintyGroup),
+        traces: this.layerState(this.traceGroup),
+        communication: this.layerState(this.communicationGroup),
+        safetyDistance: this.layerState(this.safetyDistanceGroup),
+        colliders: this.layerState(this.colliderGroup),
+        collisions: this.layerState(this.collisionGroup),
+        grid: this.layerState(this.grid),
+      },
+      render: {
+        calls: this.renderer.info.render.calls,
+        triangles: this.renderer.info.render.triangles,
+        lines: this.renderer.info.render.lines,
+        points: this.renderer.info.render.points,
+      },
+      traceSamples: Object.fromEntries(
+        [...this.traceHistory.entries()].map(([robotId, points]) => [robotId, points.length]),
+      ),
+    };
+  }
+
   resetCamera(): void {
     this.follow = false;
     this.camera.up.set(0, 1, 0);
@@ -164,6 +289,7 @@ export class FleetRenderer {
 
   dispose(): void {
     this.running = false;
+    this.disposed = true;
     cancelAnimationFrame(this.animationFrame);
     this.resizeObserver.disconnect();
     this.canvas.removeEventListener('click', this.onCanvasClick);
@@ -178,16 +304,97 @@ export class FleetRenderer {
         }
       }
     });
+    this.chassisGeometry?.dispose();
     this.renderer.dispose();
+  }
+
+  private loadModels(): void {
+    const loads = [
+      this.loadEnvironmentModel(
+        '/models/physical_track.stl',
+        this.trackGroup,
+        0x596170,
+        0.82,
+      ),
+      this.loadEnvironmentModel(
+        '/models/magnetic_mainlines.stl',
+        this.mainlineGroup,
+        0x1d3f99,
+        0.62,
+      ),
+      this.loadEnvironmentModel(
+        '/models/magnetic_markers.stl',
+        this.markerGroup,
+        0xe5c84b,
+        0.72,
+      ),
+      this.loadChassisModel(),
+    ];
+    void Promise.all(loads).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Viewer model assets failed to load';
+      this.modelErrors.push(message);
+      this.options.onAssetError(message);
+    });
+  }
+
+  private async loadEnvironmentModel(
+    url: string,
+    group: THREE.Group,
+    color: number,
+    opacity: number,
+  ): Promise<void> {
+    const geometry = await this.loadStl(url);
+    if (this.disposed) {
+      geometry.dispose();
+      return;
+    }
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color,
+        transparent: opacity < 1,
+        opacity,
+        roughness: 0.78,
+        metalness: 0.08,
+        side: THREE.DoubleSide,
+      }),
+    );
+    mesh.scale.setScalar(MODEL_SCALE);
+    mesh.rotation.x = MODEL_ROTATION_X;
+    group.add(mesh);
+    this.loadedModels += 1;
+  }
+
+  private async loadChassisModel(): Promise<void> {
+    const geometry = await this.loadStl('/models/chassis.stl');
+    if (this.disposed) {
+      geometry.dispose();
+      return;
+    }
+    geometry.computeVertexNormals();
+    this.chassisGeometry = geometry;
+    this.loadedModels += 1;
+    this.disposeChildren(this.robotGroup);
+    this.disposeChildren(this.communicationGroup);
+    this.disposeChildren(this.colliderGroup);
+    this.robotMeshes.clear();
+    this.communicationMeshes.clear();
+    this.colliderMeshes.clear();
+    this.syncRobotRoster();
+  }
+
+  private async loadStl(url: string): Promise<THREE.BufferGeometry> {
+    try {
+      return await this.stlLoader.loadAsync(url);
+    } catch (error) {
+      const cause = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to load ${url}: ${cause}`);
+    }
   }
 
   private buildMap(map: ViewerMap): void {
     const allPoints: Point3[] = [];
-    const trackMaterial = new THREE.MeshStandardMaterial({
-      color: 0x2a3142,
-      roughness: 0.82,
-      metalness: 0.1,
-    });
     const edgeMaterial = new THREE.LineBasicMaterial({
       color: 0xe2c66f,
       transparent: true,
@@ -197,15 +404,10 @@ export class FleetRenderer {
       const points = edge.points.map(([x, y, z]) => new THREE.Vector3(x, y + 0.035, z));
       if (points.length < 2) continue;
       allPoints.push(...edge.points);
-      const curve = new THREE.CatmullRomCurve3(points);
-      const geometry = new THREE.TubeGeometry(curve, Math.max(12, edge.points.length), 0.075, 6, false);
-      const track = new THREE.Mesh(geometry, trackMaterial);
-      this.trackGroup.add(track);
       const route = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), edgeMaterial);
-      this.trackGroup.add(route);
+      this.edgeGroup.add(route);
     }
 
-    const nodeGeometry = new THREE.SphereGeometry(0.16, 16, 12);
     for (const node of map.nodes) {
       allPoints.push(node.position);
       const [x, y, z] = node.position;
@@ -215,7 +417,7 @@ export class FleetRenderer {
         emissiveIntensity: 0.22,
         roughness: 0.6,
       });
-      const marker = new THREE.Mesh(nodeGeometry, material);
+      const marker = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), material);
       marker.position.set(x, y + 0.12, z);
       marker.userData.nodeId = node.id;
       this.nodeGroup.add(marker);
@@ -231,11 +433,20 @@ export class FleetRenderer {
 
   private syncLayers(): void {
     this.trackGroup.visible = this.layers.track;
+    this.mainlineGroup.visible = this.layers.mainlines;
+    this.markerGroup.visible = this.layers.markers;
     this.nodeGroup.visible = this.layers.nodes;
+    this.edgeGroup.visible = this.layers.edges;
     this.robotGroup.visible = this.layers.robots;
     this.pathGroup.visible = this.layers.paths;
     this.beliefGroup.visible = this.layers.beliefs;
     this.factorGroup.visible = this.layers.factors;
+    this.uncertaintyGroup.visible = this.layers.uncertainty;
+    this.traceGroup.visible = this.layers.traces;
+    this.communicationGroup.visible = this.layers.communication;
+    this.safetyDistanceGroup.visible = this.layers.safetyDistance;
+    this.colliderGroup.visible = this.layers.colliders;
+    this.collisionGroup.visible = this.layers.collisions;
     this.grid.visible = this.layers.grid;
   }
 
@@ -253,12 +464,12 @@ export class FleetRenderer {
 
   private frame = (now: number): void => {
     if (!this.running) return;
-    this.lastFrameAt = now;
     if (this.store.getVersion() !== this.lastStoreVersion) {
       this.lastStoreVersion = this.store.getVersion();
       this.syncSemanticState();
     }
     this.moveRobots();
+    this.updateCollisionMarkers(now);
     if (this.follow && this.store.selectedRobot !== null) {
       const selected = this.robotMeshes.get(this.store.selectedRobot);
       if (selected) {
@@ -281,9 +492,13 @@ export class FleetRenderer {
 
   private syncSemanticState(): void {
     this.syncRobotRoster();
+    this.recordTraceSamples();
     this.rebuildPaths();
     this.rebuildBeliefs();
+    this.rebuildUncertaintyBars();
     this.rebuildFactors();
+    this.rebuildSafetyDistanceMarkers();
+    this.rebuildTraces();
     this.rebuildCollisions();
   }
 
@@ -291,48 +506,144 @@ export class FleetRenderer {
     const active = new Set(this.store.robots.keys());
     for (const [robotId, mesh] of this.robotMeshes) {
       if (active.has(robotId)) continue;
-      this.robotGroup.remove(mesh);
-      this.disposeObject(mesh);
-      this.robotMeshes.delete(robotId);
+      this.removeRobotVisual(robotId, mesh);
     }
     for (const robotId of active) {
       if (this.robotMeshes.has(robotId)) continue;
-      const color = this.colorForRobot(robotId);
-      const chassis = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 0.16, 1.15),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: 0.18,
-          roughness: 0.46,
-          metalness: 0.12,
-        }),
-      );
-      const marker = new THREE.Mesh(
-        new THREE.ConeGeometry(0.16, 0.34, 12),
-        new THREE.MeshBasicMaterial({ color: 0xf7f8fa }),
-      );
-      marker.rotation.x = Math.PI / 2;
-      marker.position.z = 0.74;
-      const group = new THREE.Group();
-      group.add(chassis, marker);
-      group.userData.robotId = robotId;
-      chassis.userData.robotId = robotId;
-      this.robotGroup.add(group);
-      this.robotMeshes.set(robotId, group);
+      const visual = this.createRobotVisual(robotId);
+      const communication = this.createCommunicationCircle(robotId);
+      const collider = this.createCollider(robotId);
+      this.robotMeshes.set(robotId, visual);
+      this.communicationMeshes.set(robotId, communication);
+      this.colliderMeshes.set(robotId, collider);
+      this.robotGroup.add(visual);
+      this.communicationGroup.add(communication);
+      this.colliderGroup.add(collider);
     }
+  }
+
+  private createRobotVisual(robotId: number): THREE.Group {
+    const color = this.colorForRobot(robotId);
+    const geometry = this.chassisGeometry?.clone() ?? new THREE.BoxGeometry(
+      CHASSIS_WIDTH,
+      CHASSIS_HEIGHT,
+      CHASSIS_LENGTH,
+    ).translate(0, CHASSIS_HEIGHT / 2, 0);
+    const chassis = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.18,
+        roughness: 0.46,
+        metalness: 0.12,
+      }),
+    );
+    if (this.chassisGeometry) {
+      chassis.scale.setScalar(MODEL_SCALE);
+      chassis.rotation.x = MODEL_ROTATION_X;
+    }
+    const direction = new THREE.Mesh(
+      new THREE.ConeGeometry(0.16, 0.34, 12),
+      new THREE.MeshBasicMaterial({ color: 0xf7f8fa }),
+    );
+    direction.rotation.x = Math.PI / 2;
+    direction.position.set(0, 0.18, 0.72);
+    const group = new THREE.Group();
+    group.add(chassis, direction);
+    group.userData.robotId = robotId;
+    chassis.userData.robotId = robotId;
+    return group;
+  }
+
+  private createCommunicationCircle(
+    robotId: number,
+  ): THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial> {
+    const points = this.communicationCirclePoints();
+    const color = this.store.robots.get(robotId)?.ir_factor_count ? 0x4a9eff : 0x596176;
+    return new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.48 }),
+    );
+  }
+
+  private createCollider(robotId: number): THREE.LineSegments {
+    const box = new THREE.BoxGeometry(
+      CHASSIS_WIDTH,
+      CHASSIS_HEIGHT,
+      CHASSIS_LENGTH,
+    );
+    const edges = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({ color: this.colorForRobot(robotId) }),
+    );
+  }
+
+  private removeRobotVisual(robotId: number, mesh: THREE.Group): void {
+    this.robotGroup.remove(mesh);
+    this.disposeObject(mesh);
+    this.robotMeshes.delete(robotId);
+    const communication = this.communicationMeshes.get(robotId);
+    if (communication) {
+      this.communicationGroup.remove(communication);
+      this.disposeObject(communication);
+      this.communicationMeshes.delete(robotId);
+    }
+    const collider = this.colliderMeshes.get(robotId);
+    if (collider) {
+      this.colliderGroup.remove(collider);
+      this.disposeObject(collider);
+      this.colliderMeshes.delete(robotId);
+    }
+    this.traceHistory.delete(robotId);
+  }
+
+  private rebuildCommunicationCircles(): void {
+    for (const robotId of [...this.communicationMeshes.keys()]) {
+      const existing = this.communicationMeshes.get(robotId);
+      if (!existing) continue;
+      existing.geometry.dispose();
+      existing.geometry = new THREE.BufferGeometry().setFromPoints(this.communicationCirclePoints());
+    }
+  }
+
+  private communicationCirclePoints(): THREE.Vector3[] {
+    const segments = 64;
+    return Array.from({ length: segments }, (_, index) => {
+      const angle = index / segments * Math.PI * 2;
+      return new THREE.Vector3(
+        Math.cos(angle) * this.activationRange,
+        0,
+        Math.sin(angle) * this.activationRange,
+      );
+    });
   }
 
   private moveRobots(): void {
     for (const [robotId, mesh] of this.robotMeshes) {
       const robot = this.store.robots.get(robotId);
       if (!robot) continue;
-      const [x, y, z] = robot.pos_3d;
-      mesh.position.set(x, y + 0.12, z);
+      const position = this.robotWorldPosition(robot);
+      if (!position) continue;
+      mesh.position.copy(position);
       const tangent = this.edgeTangent(robot);
       if (tangent) this.orientRobot(mesh, tangent);
       const selected = robotId === this.store.selectedRobot;
       mesh.scale.setScalar(selected ? 1.08 : 1);
+
+      const communication = this.communicationMeshes.get(robotId);
+      if (communication) {
+        communication.position.set(position.x, position.y + 0.04, position.z);
+        communication.material.color.setHex(robot.ir_factor_count > 0 ? 0x4a9eff : 0x596176);
+      }
+      const collider = this.colliderMeshes.get(robotId);
+      if (collider) {
+        collider.position.copy(position);
+        collider.position.y += CHASSIS_HEIGHT / 2;
+        collider.quaternion.copy(mesh.quaternion);
+      }
     }
   }
 
@@ -376,7 +687,7 @@ export class FleetRenderer {
       if (positions.length === 0) continue;
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      const points = new THREE.Points(
+      this.beliefGroup.add(new THREE.Points(
         geometry,
         new THREE.PointsMaterial({
           color: this.colorForRobot(robot.robot_id),
@@ -385,15 +696,89 @@ export class FleetRenderer {
           transparent: true,
           opacity: 0.9,
         }),
-      );
-      this.beliefGroup.add(points);
+      ));
+    }
+  }
+
+  private rebuildUncertaintyBars(): void {
+    this.disposeChildren(this.uncertaintyGroup);
+    for (const robot of this.store.robots.values()) {
+      const positions: number[] = [];
+      for (let index = 0; index < robot.belief_means.length; index += 1) {
+        const mean = robot.belief_means[index];
+        const variance = robot.belief_vars[index];
+        if (mean === undefined || variance === undefined) continue;
+        const point = this.positionOnRoute(robot, mean);
+        if (!point) continue;
+        const height = THREE.MathUtils.clamp(Math.sqrt(Math.max(0, variance)), 0.01, 3);
+        positions.push(point[0], point[1] + 0.18, point[2]);
+        positions.push(point[0], point[1] + 0.18 + height, point[2]);
+      }
+      if (positions.length === 0) continue;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      this.uncertaintyGroup.add(new THREE.LineSegments(
+        geometry,
+        new THREE.LineBasicMaterial({
+          color: this.colorForRobot(robot.robot_id),
+          transparent: true,
+          opacity: 0.62,
+        }),
+      ));
     }
   }
 
   private rebuildFactors(): void {
     this.disposeChildren(this.factorGroup);
-    const robots = [...this.store.robots.values()].filter((robot) => robot.ir_factor_count > 0);
     const positions: number[] = [];
+    const colors: number[] = [];
+    for (const link of this.collectFactorLinks()) {
+      positions.push(...link.start, ...link.end);
+      const color = this.factorColor(link.distance);
+      colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+    }
+    if (positions.length === 0) return;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    this.factorGroup.add(new THREE.LineSegments(
+      geometry,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.78,
+      }),
+    ));
+  }
+
+  private rebuildSafetyDistanceMarkers(): void {
+    this.disposeChildren(this.safetyDistanceGroup);
+    const links = this.collectFactorLinks();
+    if (links.length === 0) return;
+    const geometry = new THREE.SphereGeometry(0.1, 12, 8);
+    const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.65 });
+    const markers = new THREE.InstancedMesh(geometry, material, links.length);
+    const transform = new THREE.Object3D();
+    for (let index = 0; index < links.length; index += 1) {
+      const link = links[index];
+      if (!link) continue;
+      transform.position.set(
+        (link.start[0] + link.end[0]) / 2,
+        (link.start[1] + link.end[1]) / 2,
+        (link.start[2] + link.end[2]) / 2,
+      );
+      transform.updateMatrix();
+      markers.setMatrixAt(index, transform.matrix);
+      markers.setColorAt(index, this.factorColor(link.distance));
+    }
+    markers.instanceMatrix.needsUpdate = true;
+    if (markers.instanceColor) markers.instanceColor.needsUpdate = true;
+    this.safetyDistanceGroup.add(markers);
+  }
+
+  private collectFactorLinks(): FactorLink[] {
+    const robots = [...this.store.robots.values()].filter((robot) => robot.ir_factor_count > 0);
+    const links: FactorLink[] = [];
     for (let leftIndex = 0; leftIndex < robots.length; leftIndex += 1) {
       const left = robots[leftIndex];
       if (!left) continue;
@@ -401,6 +786,7 @@ export class FleetRenderer {
         const right = robots[rightIndex];
         if (!right) continue;
         const active = new Set([...left.active_ir_timesteps, ...right.active_ir_timesteps]);
+        const distance = this.distanceBetween(left.pos_3d, right.pos_3d);
         for (const timestep of active) {
           const leftMean = left.belief_means[timestep];
           const rightMean = right.belief_means[timestep];
@@ -408,36 +794,108 @@ export class FleetRenderer {
           const leftPoint = this.positionOnRoute(left, leftMean);
           const rightPoint = this.positionOnRoute(right, rightMean);
           if (!leftPoint || !rightPoint) continue;
-          positions.push(
-            leftPoint[0], leftPoint[1] + 0.26, leftPoint[2],
-            rightPoint[0], rightPoint[1] + 0.26, rightPoint[2],
-          );
+          links.push({
+            start: [leftPoint[0], leftPoint[1] + 0.26, leftPoint[2]],
+            end: [rightPoint[0], rightPoint[1] + 0.26, rightPoint[2]],
+            distance,
+          });
         }
       }
     }
-    if (positions.length === 0) return;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    this.factorGroup.add(new THREE.LineSegments(
-      geometry,
-      new THREE.LineBasicMaterial({ color: 0xe8915a, transparent: true, opacity: 0.78 }),
-    ));
+    return links;
+  }
+
+  private factorColor(distance: number): THREE.Color {
+    const safe = this.dSafe > 0 ? this.dSafe : Number.EPSILON;
+    const amount = THREE.MathUtils.clamp((distance - safe) / safe, 0, 1);
+    if (amount < 0.5) {
+      return new THREE.Color(1, amount * 2, 0);
+    }
+    return new THREE.Color(1 - (amount - 0.5) * 2, 1, 0);
+  }
+
+  private recordTraceSamples(): void {
+    for (const robot of this.store.robots.values()) {
+      const position = this.robotWorldPosition(robot);
+      if (!position) continue;
+      let history = this.traceHistory.get(robot.robot_id);
+      if (!history) {
+        history = [];
+        this.traceHistory.set(robot.robot_id, history);
+      }
+      const previous = history.at(-1);
+      if (!previous || previous.distanceToSquared(position) > 1e-6) {
+        history.push(position.clone().add(new THREE.Vector3(0, 0.18, 0)));
+        if (history.length > TRACE_SAMPLE_LIMIT) {
+          history.splice(0, history.length - TRACE_SAMPLE_LIMIT);
+        }
+      }
+    }
+  }
+
+  private rebuildTraces(): void {
+    this.disposeChildren(this.traceGroup);
+    for (const [robotId, history] of this.traceHistory) {
+      if (history.length < 2) continue;
+      this.traceGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(history),
+        new THREE.LineBasicMaterial({
+          color: this.colorForRobot(robotId),
+          transparent: true,
+          opacity: 0.74,
+        }),
+      ));
+    }
   }
 
   private rebuildCollisions(): void {
+    if (this.store.paused && this.collisionGroup.children.length > 0) return;
     this.disposeChildren(this.collisionGroup);
-    const geometry = new THREE.SphereGeometry(0.24, 16, 12);
-    for (const event of this.store.collisions.slice(-6)) {
-      const material = new THREE.MeshBasicMaterial({
-        color: 0xe5484d,
-        transparent: true,
-        opacity: 0.7,
-        wireframe: true,
-      });
-      const marker = new THREE.Mesh(geometry, material);
+    const now = performance.now();
+    for (const event of this.store.collisions.slice(-12)) {
+      const age = now - event.receivedAt;
+      if (age >= COLLISION_LIFETIME_MS) continue;
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 12),
+        new THREE.MeshBasicMaterial({
+          color: 0xe5484d,
+          transparent: true,
+          opacity: 0.72 * (1 - age / COLLISION_LIFETIME_MS),
+          wireframe: true,
+        }),
+      );
       const [x, y, z] = event.pos;
       marker.position.set(x, y + 0.28, z);
+      marker.userData.receivedAt = event.receivedAt;
       this.collisionGroup.add(marker);
+    }
+  }
+
+  private updateCollisionMarkers(now: number): void {
+    if (this.store.paused) {
+      if (this.pausedAt === null) this.pausedAt = now;
+      return;
+    }
+    if (this.pausedAt !== null) {
+      const pausedFor = now - this.pausedAt;
+      for (const marker of this.collisionGroup.children) {
+        const receivedAt = marker.userData.receivedAt;
+        if (typeof receivedAt === 'number') marker.userData.receivedAt = receivedAt + pausedFor;
+      }
+      this.pausedAt = null;
+    }
+    for (const marker of [...this.collisionGroup.children]) {
+      if (!(marker instanceof THREE.Mesh)) continue;
+      const receivedAt = marker.userData.receivedAt;
+      if (typeof receivedAt !== 'number') continue;
+      const remaining = 1 - (now - receivedAt) / COLLISION_LIFETIME_MS;
+      if (remaining <= 0) {
+        this.collisionGroup.remove(marker);
+        this.disposeObject(marker);
+        continue;
+      }
+      const material = marker.material;
+      if (material instanceof THREE.MeshBasicMaterial) material.opacity = 0.72 * remaining;
     }
   }
 
@@ -445,10 +903,21 @@ export class FleetRenderer {
     return this.map?.edges.find((candidate) => candidate.id === id) ?? null;
   }
 
+  private robotWorldPosition(robot: RobotState): THREE.Vector3 | null {
+    const point = this.positionOnEdge(robot.current_edge, robot.position_s);
+    return point ? new THREE.Vector3(...point) : null;
+  }
+
+  private positionOnEdge(edgeId: number, arcLength: number): Point3 | null {
+    const edge = this.edge(edgeId);
+    if (!edge || edge.points.length === 0 || edge.length <= 0) return null;
+    return this.interpolatePoints(edge.points, arcLength / edge.length);
+  }
+
   private edgeTangent(robot: RobotState): THREE.Vector3 | null {
     const edge = this.edge(robot.current_edge);
     if (!edge || edge.points.length < 2 || edge.length <= 0) return null;
-    const progress = Math.max(0, Math.min(1, robot.position_s / edge.length));
+    const progress = THREE.MathUtils.clamp(robot.position_s / edge.length, 0, 1);
     const scaled = progress * (edge.points.length - 1);
     const index = Math.min(edge.points.length - 2, Math.floor(scaled));
     const start = edge.points[index];
@@ -469,8 +938,7 @@ export class FleetRenderer {
     if (right.lengthSq() < 1e-10) right.set(1, 0, 0);
     right.normalize();
     const up = new THREE.Vector3().crossVectors(forward, right).normalize();
-    const basis = new THREE.Matrix4().makeBasis(right, up, forward);
-    mesh.quaternion.setFromRotationMatrix(basis);
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, forward));
   }
 
   private positionOnRoute(robot: RobotState, arcLength: number): Point3 | null {
@@ -482,28 +950,36 @@ export class FleetRenderer {
         remaining -= edge.length;
         continue;
       }
-      if (edge.points.length === 0 || edge.length <= 0) return null;
-      const progress = Math.max(0, Math.min(1, remaining / edge.length));
-      const scaled = progress * (edge.points.length - 1);
-      const lower = Math.floor(scaled);
-      const upper = Math.min(edge.points.length - 1, lower + 1);
-      const start = edge.points[lower];
-      const end = edge.points[upper];
-      if (!start || !end) return null;
-      const amount = scaled - lower;
-      return [
-        start[0] + (end[0] - start[0]) * amount,
-        start[1] + (end[1] - start[1]) * amount,
-        start[2] + (end[2] - start[2]) * amount,
-      ];
+      return this.interpolatePoints(edge.points, edge.length > 0 ? remaining / edge.length : 0);
     }
     const finalEdgeId = robot.planned_edges.at(-1);
     if (finalEdgeId === undefined) return null;
     return this.edge(finalEdgeId)?.points.at(-1) ?? null;
   }
 
+  private interpolatePoints(points: Point3[], progress: number): Point3 | null {
+    if (points.length === 0) return null;
+    if (points.length === 1) return points[0] ?? null;
+    const scaled = THREE.MathUtils.clamp(progress, 0, 1) * (points.length - 1);
+    const lower = Math.floor(scaled);
+    const upper = Math.min(points.length - 1, lower + 1);
+    const start = points[lower];
+    const end = points[upper];
+    if (!start || !end) return null;
+    const amount = scaled - lower;
+    return [
+      start[0] + (end[0] - start[0]) * amount,
+      start[1] + (end[1] - start[1]) * amount,
+      start[2] + (end[2] - start[2]) * amount,
+    ];
+  }
+
   private colorForRobot(robotId: number): number {
     return ROBOT_COLORS[robotId % ROBOT_COLORS.length] ?? ROBOT_COLORS[0] ?? 0x3987e5;
+  }
+
+  private distanceBetween(left: Point3, right: Point3): number {
+    return Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]);
   }
 
   private resize(): void {
@@ -514,6 +990,38 @@ export class FleetRenderer {
     this.camera.updateProjectionMatrix();
   }
 
+  private layerState(root: THREE.Object3D): LayerRenderState {
+    return {
+      visible: root.visible,
+      objectCount: this.drawableState(root, false).objectCount,
+      renderedObjectCount: this.drawableState(root, true).objectCount,
+      vertexCount: this.drawableState(root, true).vertexCount,
+    };
+  }
+
+  private drawableState(
+    root: THREE.Object3D,
+    requireVisible: boolean,
+  ): { objectCount: number; vertexCount: number } {
+    let objectCount = 0;
+    let vertexCount = 0;
+    const visit = (object: THREE.Object3D): void => {
+      if (requireVisible && !object.visible) return;
+      if (
+        object instanceof THREE.Mesh
+        || object instanceof THREE.Line
+        || object instanceof THREE.Points
+      ) {
+        objectCount += 1;
+        const attribute = object.geometry.getAttribute('position');
+        vertexCount += attribute?.count ?? 0;
+      }
+      for (const child of object.children) visit(child);
+    };
+    visit(root);
+    return { objectCount, vertexCount };
+  }
+
   private onCanvasClick = (event: MouseEvent): void => {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.set(
@@ -521,6 +1029,7 @@ export class FleetRenderer {
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
+    if (!this.layers.robots) return;
     const hit = this.raycaster.intersectObjects([...this.robotMeshes.values()], true)[0];
     if (!hit) {
       this.options.onSelect(null);
@@ -537,7 +1046,7 @@ export class FleetRenderer {
     }
   };
 
-  private disposeChildren(group: THREE.Group): void {
+  private disposeChildren(group: THREE.Object3D): void {
     for (const child of [...group.children]) {
       group.remove(child);
       this.disposeObject(child);

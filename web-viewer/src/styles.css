@@ -309,6 +309,19 @@ button.primary:hover:not(:disabled) {
   box-shadow: inset 0 -2px var(--accent);
 }
 
+.layer-bulk-controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.layer-bulk-controls button {
+  height: 25px;
+  padding: 0 4px;
+  font-size: 9px;
+}
+
 .layer-check {
   width: 6px;
   height: 6px;

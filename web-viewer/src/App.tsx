@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FleetRenderer } from './renderer';
+import { FleetRenderer, type ViewerRenderSnapshot } from './renderer';
 import { SimulationStore } from './store';
 import {
   parseViewerMap,
@@ -15,6 +15,8 @@ interface ViewerTestHooks {
   snapshot: () => ReturnType<SimulationStore['snapshot']>;
   selectRobot: (robotId: number | null) => void;
   orientation: (robotId: number) => RobotOrientation | null;
+  status: () => ViewerStatus | null;
+  geometry: () => ViewerRenderSnapshot;
 }
 
 declare global {
@@ -25,31 +27,58 @@ declare global {
 
 const DEFAULT_LAYERS: LayerVisibility = {
   track: true,
+  mainlines: true,
+  markers: true,
   nodes: true,
+  edges: true,
   robots: true,
   paths: true,
   beliefs: true,
   factors: true,
-  grid: true,
+  uncertainty: false,
+  traces: false,
+  communication: false,
+  safetyDistance: false,
+  colliders: false,
+  collisions: false,
+  grid: false,
 };
 
 const LAYER_LABELS: Record<LayerKey, string> = {
-  track: 'Track',
+  track: 'Physical track',
+  mainlines: 'Mainlines',
+  markers: 'Markers',
   nodes: 'Nodes',
+  edges: 'Edges',
   robots: 'Robots',
-  paths: 'Routes',
+  paths: 'Paths',
   beliefs: 'Beliefs',
   factors: 'Factors',
+  uncertainty: 'Uncertainty',
+  traces: 'Path traces',
+  communication: 'Comm radius',
+  safetyDistance: 'IR safety',
+  colliders: 'Colliders',
+  collisions: 'Collisions',
   grid: 'Grid',
 };
 
 const LAYER_KEYS = [
   'track',
+  'mainlines',
+  'markers',
   'nodes',
+  'edges',
   'robots',
   'paths',
   'beliefs',
   'factors',
+  'uncertainty',
+  'traces',
+  'communication',
+  'safetyDistance',
+  'colliders',
+  'collisions',
   'grid',
 ] satisfies LayerKey[];
 
@@ -79,6 +108,7 @@ export default function App() {
   const version = useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<FleetRenderer | null>(null);
+  const statusRef = useRef<ViewerStatus | null>(null);
   const [status, setStatus] = useState<ViewerStatus | null>(null);
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -97,6 +127,7 @@ export default function App() {
         }
       },
       onFps: (fps) => store.updateRenderMetrics(fps),
+      onAssetError: (message) => setLoadError(message),
     });
     rendererRef.current = renderer;
 
@@ -112,7 +143,9 @@ export default function App() {
         const nextStatus = parseViewerStatus(await statusResponse.json());
         const map = parseViewerMap(await mapResponse.json());
         if (!nextStatus || !map) throw new Error('Viewer API returned an invalid payload');
+        statusRef.current = nextStatus;
         setStatus(nextStatus);
+        renderer.setRangeParameters(nextStatus.d_safe, nextStatus.activation_range);
         renderer.setMap(map);
         store.connect();
       } catch (error) {
@@ -124,10 +157,14 @@ export default function App() {
     void load();
 
     window.__gbpViewer = {
-      ready: () => store.robots.size > 0 && store.connection.kind === 'online',
+      ready: () => store.robots.size > 0
+        && store.connection.kind === 'online'
+        && renderer.renderSnapshot().assets.ready,
       snapshot: () => store.snapshot(),
       selectRobot: (robotId) => store.selectRobot(robotId),
       orientation: (robotId) => renderer.robotOrientation(robotId),
+      status: () => statusRef.current,
+      geometry: () => renderer.renderSnapshot(),
     };
 
     return () => {
@@ -160,6 +197,22 @@ export default function App() {
 
   const toggleLayer = (key: LayerKey): void => {
     setLayers((current) => ({ ...current, [key]: !current[key] }));
+  };
+
+  const setAllLayers = (visible: boolean): void => {
+    setLayers((current) => {
+      const next = { ...current };
+      for (const key of LAYER_KEYS) next[key] = visible;
+      return next;
+    });
+  };
+
+  const flipLayers = (): void => {
+    setLayers((current) => {
+      const next = { ...current };
+      for (const key of LAYER_KEYS) next[key] = !current[key];
+      return next;
+    });
   };
 
   const chooseRobot = (robotId: number): void => {
@@ -272,6 +325,24 @@ export default function App() {
                 {LAYER_LABELS[key]}
               </button>
             ))}
+          </div>
+          <div className="layer-bulk-controls" aria-label="Layer presets">
+            <button type="button" data-testid="layers-none" onClick={() => setAllLayers(false)}>
+              None
+            </button>
+            <button type="button" data-testid="layers-all" onClick={() => setAllLayers(true)}>
+              All
+            </button>
+            <button type="button" data-testid="layers-flip" onClick={flipLayers}>
+              Flip
+            </button>
+            <button
+              type="button"
+              data-testid="layers-reset"
+              onClick={() => setLayers({ ...DEFAULT_LAYERS })}
+            >
+              Reset
+            </button>
           </div>
           <div className="camera-controls" aria-label="Camera controls">
             <button
