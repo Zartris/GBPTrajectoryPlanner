@@ -3,6 +3,9 @@ import type { SimulationStore } from './store';
 import type { RobotState, TelemetryEvent, ViewerLogLevel } from './types';
 
 const SETTINGS_KEY = 'gbp-viewer-addons-v1';
+const DEBUG_MONITOR_INTERVAL_MIN_SECS = 0.5;
+const DEBUG_MONITOR_INTERVAL_MAX_SECS = 30;
+const DEFAULT_DEBUG_MONITOR_INTERVAL_SECS = 2;
 
 interface AddonSettings {
   screenshot: {
@@ -42,7 +45,7 @@ function defaultSettings(): AddonSettings {
     },
     debugMonitor: {
       enabled: false,
-      intervalSecs: 2,
+      intervalSecs: DEFAULT_DEBUG_MONITOR_INTERVAL_SECS,
       proximityThreshold: 1.5,
     },
     proximityScreenshot: {
@@ -90,8 +93,8 @@ function parseSettings(value: unknown): AddonSettings {
       intervalSecs: boundedNumber(
         debugMonitor.intervalSecs,
         defaults.debugMonitor.intervalSecs,
-        0.5,
-        30,
+        DEBUG_MONITOR_INTERVAL_MIN_SECS,
+        DEBUG_MONITOR_INTERVAL_MAX_SECS,
       ),
       proximityThreshold: boundedNumber(
         debugMonitor.proximityThreshold,
@@ -276,6 +279,12 @@ export function AddonPanel({ store, capturePng }: AddonPanelProps) {
   useEffect(() => {
     const config = settings.debugMonitor;
     if (!config.enabled) return;
+    const intervalSecs = boundedNumber(
+      config.intervalSecs,
+      DEFAULT_DEBUG_MONITOR_INTERVAL_SECS,
+      DEBUG_MONITOR_INTERVAL_MIN_SECS,
+      DEBUG_MONITOR_INTERVAL_MAX_SECS,
+    );
     const writeDebugSnapshot = (): void => {
       const robots = [...store.robots.values()].sort((left, right) => left.robot_id - right.robot_id);
       const details = robots.map(formatRobot);
@@ -306,7 +315,7 @@ export function AddonPanel({ store, capturePng }: AddonPanelProps) {
       }
     };
     writeDebugSnapshot();
-    const timer = window.setInterval(writeDebugSnapshot, config.intervalSecs * 1_000);
+    const timer = window.setInterval(writeDebugSnapshot, intervalSecs * 1_000);
     return () => window.clearInterval(timer);
   }, [
     settings.debugMonitor.enabled,
@@ -497,8 +506,8 @@ export function AddonPanel({ store, capturePng }: AddonPanelProps) {
               <span>Interval (s)</span>
               <input
                 type="number"
-                min={0.5}
-                max={30}
+                min={DEBUG_MONITOR_INTERVAL_MIN_SECS}
+                max={DEBUG_MONITOR_INTERVAL_MAX_SECS}
                 step={0.5}
                 data-testid="debug-monitor-interval"
                 disabled={!settings.debugMonitor.enabled}
@@ -508,7 +517,15 @@ export function AddonPanel({ store, capturePng }: AddonPanelProps) {
                   if (!Number.isFinite(value)) return;
                   setSettings((current) => ({
                     ...current,
-                    debugMonitor: { ...current.debugMonitor, intervalSecs: value },
+                    debugMonitor: {
+                      ...current.debugMonitor,
+                      intervalSecs: boundedNumber(
+                        value,
+                        current.debugMonitor.intervalSecs,
+                        DEBUG_MONITOR_INTERVAL_MIN_SECS,
+                        DEBUG_MONITOR_INTERVAL_MAX_SECS,
+                      ),
+                    },
                   }));
                 }}
               />

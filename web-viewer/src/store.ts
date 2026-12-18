@@ -57,22 +57,27 @@ export class SimulationStore {
   connect(): void {
     this.reconnecting = true;
     this.closeSocket();
+    this.notifyDisconnections();
     this.connection = { kind: 'connecting' };
     this.emit();
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(`${protocol}//${location.host}/ws`);
     this.socket = socket;
     socket.addEventListener('open', () => {
+      if (this.socket !== socket) return;
       this.connection = { kind: 'online' };
       this.startHealthTimers();
       this.emit();
     });
-    socket.addEventListener('message', (event) => this.onMessage(event.data));
-    socket.addEventListener('close', () => {
-      this.notifyDisconnections();
-      this.scheduleReconnect('WebSocket closed');
+    socket.addEventListener('message', (event) => {
+      if (this.socket === socket) this.onMessage(event.data);
     });
-    socket.addEventListener('error', () => this.scheduleReconnect('WebSocket unavailable'));
+    socket.addEventListener('close', () => {
+      this.handleSocketLoss(socket, 'WebSocket closed');
+    });
+    socket.addEventListener('error', () => {
+      this.handleSocketLoss(socket, 'WebSocket unavailable');
+    });
   }
 
   disconnect(): void {
@@ -82,6 +87,8 @@ export class SimulationStore {
     this.reconnectTimer = null;
     this.staleTimer = null;
     this.closeSocket();
+    this.connection = { kind: 'offline', message: 'WebSocket disconnected' };
+    this.notifyDisconnections();
   }
 
   send(command: SimulationCommand): boolean {
@@ -315,6 +322,15 @@ export class SimulationStore {
       this.notifyTelemetry({ type: 'state', change: 'disconnected', robotId });
     }
     this.connectedRobots.clear();
+    this.robots.clear();
+    this.selectedRobot = null;
+    this.inspect = null;
+    this.lastProximityAt.clear();
+    this.messagesInWindow = 0;
+    this.rateWindowStarted = performance.now();
+    this.metrics.messageRate = 0;
+    this.metrics.lastFrameAt = null;
+    this.emit();
   }
 
   private notifyTelemetry(event: TelemetryEvent): void {
@@ -346,7 +362,16 @@ export class SimulationStore {
   }
 
   private closeSocket(): void {
-    if (this.socket && this.socket.readyState < WebSocket.CLOSING) this.socket.close();
+    const socket = this.socket;
     this.socket = null;
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
+  }
+
+  private handleSocketLoss(socket: WebSocket, message: string): void {
+    if (this.socket !== socket) return;
+    this.socket = null;
+    if (socket.readyState < WebSocket.CLOSING) socket.close();
+    this.notifyDisconnections();
+    this.scheduleReconnect(message);
   }
 }

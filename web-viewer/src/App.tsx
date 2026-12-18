@@ -16,6 +16,8 @@ interface ViewerTestHooks {
   snapshot: () => ReturnType<SimulationStore['snapshot']>;
   selectRobot: (robotId: number | null) => void;
   orientation: (robotId: number) => RobotOrientation | null;
+  disconnect: () => void;
+  reconnect: () => void;
 }
 
 declare global {
@@ -141,6 +143,8 @@ export default function App() {
       snapshot: () => store.snapshot(),
       selectRobot: (robotId) => store.selectRobot(robotId),
       orientation: (robotId) => renderer.robotOrientation(robotId),
+      disconnect: () => store.disconnect(),
+      reconnect: () => store.connect(),
     };
 
     return () => {
@@ -232,7 +236,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="stage">
+      <main className={`stage${selected ? ' inspector-open' : ''}`}>
         <canvas ref={canvasRef} data-testid="fleet-canvas" aria-label="Three dimensional fleet map" />
         <AddonPanel store={store} capturePng={capturePng} />
 

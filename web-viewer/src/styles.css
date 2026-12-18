@@ -696,6 +696,20 @@ button.primary:hover:not(:disabled) {
   .map-caption { left: 14px; }
 }
 
+@media (max-height: 900px) {
+  .stage.inspector-open .inspector-panel {
+    top: 14px;
+    bottom: auto;
+    max-height: calc(50% - 21px);
+    overflow-y: auto;
+  }
+
+  .stage.inspector-open .addon-panel {
+    max-height: calc(50% - 21px);
+    overflow-y: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
 }
