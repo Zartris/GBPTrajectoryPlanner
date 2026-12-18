@@ -18,6 +18,8 @@ pub struct DynamicConstraints {
     /// Maximum jerk — rate of acceleration change (m/s³)
     pub max_jerk: f32,
     /// Maximum speed (m/s) — typically from edge.speed.max
+    ///
+    /// This is the configured hardware cap.
     pub max_speed: f32,
     /// Minimum allowed velocity (slightly negative allows creep-back).
     pub v_min: f32,
@@ -25,6 +27,7 @@ pub struct DynamicConstraints {
     // Internal state
     last_velocity: f32,
     last_accel: f32,
+    edge_speed_limit: f32,
 }
 
 impl DynamicConstraints {
@@ -36,12 +39,18 @@ impl DynamicConstraints {
             v_min,
             last_velocity: 0.0,
             last_accel: 0.0,
+            edge_speed_limit: f32::MAX,
         }
     }
 
-    /// Update max_speed (e.g. when transitioning to an edge with different limits).
-    pub fn set_max_speed(&mut self, max_speed: f32) {
-        self.max_speed = max_speed;
+    /// Apply the current edge's speed limit in addition to the hardware cap.
+    pub fn set_edge_speed_limit(&mut self, edge_speed_limit: f32) {
+        self.edge_speed_limit = edge_speed_limit;
+    }
+
+    /// Maximum commandable speed after applying both speed limits.
+    pub fn effective_max_speed(&self) -> f32 {
+        self.max_speed.min(self.edge_speed_limit)
     }
 
     /// Apply jerk, acceleration, and speed limits to the raw GBP velocity.
@@ -69,7 +78,7 @@ impl DynamicConstraints {
         // Integrate to velocity, clamp to [v_min, max_speed].
         // v_min allows slow reverse creep for merge overshoot recovery.
         let v_min = self.v_min;
-        let velocity = (self.last_velocity + clamped_accel * dt).clamp(v_min, self.max_speed);
+        let velocity = (self.last_velocity + clamped_accel * dt).clamp(v_min, self.effective_max_speed());
 
         self.last_accel = clamped_accel;
         self.last_velocity = velocity;
