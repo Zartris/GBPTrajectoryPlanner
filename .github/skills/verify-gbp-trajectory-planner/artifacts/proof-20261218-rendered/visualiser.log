@@ -1,0 +1,61 @@
+[2m2026-12-18T08:46:19.662381Z[0m [32m INFO[0m [2mvisualiser::ws_client[0m[2m:[0m connecting to ws://127.0.0.1:3110/ws
+[2m2026-12-18T08:46:19.662700Z[0m [31mERROR[0m [2mvisualiser::ws_client[0m[2m:[0m connect failed: IO error: Connection refused (os error 111), retrying in 1s
+[2m2026-12-18T08:46:19.704466Z[0m [32m INFO[0m [2mbevy_render::renderer[0m[2m:[0m AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.2 (LLVM 20.1.2)", backend: Vulkan }
+[2m2026-12-18T08:46:19.704605Z[0m [33m WARN[0m [2mbevy_render::renderer[0m[2m:[0m The selected adapter is using a driver that only supports software rendering. This is likely to be very slow. See https://bevy.org/learn/errors/b0006/
+[2m2026-12-18T08:46:19.769505Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m ┌─── GPU Renderer Report ───────────────────────┐
+[2m2026-12-18T08:46:19.769540Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m │ Name:    llvmpipe (LLVM 20.1.2, 256 bits)
+[2m2026-12-18T08:46:19.769543Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m │ Backend: Vulkan
+[2m2026-12-18T08:46:19.769545Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m │ Type:    Cpu
+[2m2026-12-18T08:46:19.769546Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m │ Driver:  llvmpipe Mesa 25.2.8-0ubuntu0.24.04.2 (LLVM 20.1.2)
+[2m2026-12-18T08:46:19.769547Z[0m [32m INFO[0m [2mvisualiser[0m[2m:[0m └───────────────────────────────────────────────-┘
+[2m2026-12-18T08:46:20.663956Z[0m [32m INFO[0m [2mvisualiser::ws_client[0m[2m:[0m connecting to ws://127.0.0.1:3110/ws
+[2m2026-12-18T08:46:20.664378Z[0m [32m INFO[0m [2mvisualiser::ws_client[0m[2m:[0m connected to simulator
+[2m2026-12-18T08:46:22.012264Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=2.1s — 2 robot(s):
+[2m2026-12-18T08:46:22.012308Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(7.39,0.00,-8.01) vel=2.500 m/s  factors=11  min_dist=1.971
+[2m2026-12-18T08:46:22.012314Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(8.72,0.00,-9.46) vel=1.152 m/s  factors=11  min_dist=340282346638528859811704183484516925440.000
+[2m2026-12-18T08:46:23.011960Z[0m [32m INFO[0m [2mvisualiser::vis_api[0m[2m:[0m [addon] startup screenshot -> /home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered/visualiser.png
+[2m2026-12-18T08:46:24.111210Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=4.2s — 2 robot(s):
+[2m2026-12-18T08:46:24.111276Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(12.32,0.00,-8.01) vel=2.490 m/s  factors=11  min_dist=1.473
+[2m2026-12-18T08:46:24.111284Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(12.56,0.00,-9.46) vel=1.418 m/s  factors=11  min_dist=340282346638528859811704183484516925440.000
+[2m2026-12-18T08:46:25.923274Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=6.2s — 2 robot(s):
+[2m2026-12-18T08:46:25.923336Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(16.40,0.00,-8.01) vel=2.500 m/s  factors=11  min_dist=1.461
+[2m2026-12-18T08:46:25.923347Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(16.49,0.00,-9.46) vel=1.444 m/s  factors=11  min_dist=1.471
+[2m2026-12-18T08:46:27.022104Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=7.3s  robots 0 & 1  dist=1.298m < 1.300m
+[2m2026-12-18T08:46:28.021609Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=8.3s — 2 robot(s):
+[2m2026-12-18T08:46:28.021684Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(18.85,0.00,-6.05) vel=2.500 m/s  factors=11  min_dist=0.941
+[2m2026-12-18T08:46:28.021691Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(18.85,0.00,-6.97) vel=0.876 m/s  factors=11  min_dist=0.871
+[2m2026-12-18T08:46:28.021695Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=8.3s  robots 0 & 1  dist=0.729m < 1.300m
+[2m2026-12-18T08:46:30.021658Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=10.3s — 2 robot(s):
+[2m2026-12-18T08:46:30.021703Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(17.67,0.00,-3.21) vel=1.617 m/s  factors=11  min_dist=1.855
+[2m2026-12-18T08:46:30.021708Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(18.85,0.00,-4.64) vel=2.500 m/s  factors=11  min_dist=340282346638528859811704183484516925440.000
+[2m2026-12-18T08:46:31.421727Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=11.7s  robots 0 & 1  dist=1.290m < 1.300m
+[2m2026-12-18T08:46:32.021460Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=12.3s — 2 robot(s):
+[2m2026-12-18T08:46:32.021570Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(14.42,0.00,-1.39) vel=2.365 m/s  factors=11  min_dist=1.382
+[2m2026-12-18T08:46:32.021579Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(15.67,0.00,-1.97) vel=1.795 m/s  factors=11  min_dist=340282346638528859811704183484516925440.000
+[2m2026-12-18T08:46:33.021759Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=13.3s  robots 0 & 1  dist=1.295m < 1.300m
+[2m2026-12-18T08:46:34.022625Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=14.3s — 2 robot(s):
+[2m2026-12-18T08:46:34.022688Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(10.86,0.06,-1.39) vel=2.373 m/s  factors=11  min_dist=1.176
+[2m2026-12-18T08:46:34.022697Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(12.02,0.00,-1.39) vel=0.300 m/s  factors=11  min_dist=1.162
+[2m2026-12-18T08:46:34.022701Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=14.3s  robots 0 & 1  dist=0.996m < 1.300m
+[2m2026-12-18T08:46:36.121858Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=16.4s — 2 robot(s):
+[2m2026-12-18T08:46:36.121911Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(7.14,1.39,-1.39) vel=2.060 m/s  factors=11  min_dist=2.708
+[2m2026-12-18T08:46:36.121916Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(9.64,0.49,-1.39) vel=2.410 m/s  factors=11  min_dist=2.661
+[2m2026-12-18T08:46:37.721793Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=18.0s  robots 0 & 1  dist=1.202m < 1.300m
+[2m2026-12-18T08:46:38.221606Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=18.5s — 2 robot(s):
+[2m2026-12-18T08:46:38.221655Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(3.95,1.54,-2.24) vel=2.500 m/s  factors=11  min_dist=340282346638528859811704183484516925440.000
+[2m2026-12-18T08:46:38.221699Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(4.92,1.54,-1.43) vel=1.169 m/s  factors=11  min_dist=1.262
+[2m2026-12-18T08:46:40.021481Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=20.3s  robots 0 & 1  dist=1.201m < 1.300m
+[2m2026-12-18T08:46:40.322243Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=20.6s — 2 robot(s):
+[2m2026-12-18T08:46:40.322302Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(2.45,1.25,-4.34) vel=0.908 m/s  factors=11  min_dist=1.230
+[2m2026-12-18T08:46:40.322308Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(3.68,1.25,-4.34) vel=2.194 m/s  factors=11  min_dist=1.193
+[2m2026-12-18T08:46:41.121831Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=21.4s  robots 0 & 1  dist=0.299m < 1.300m
+[2m2026-12-18T08:46:42.221671Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=22.5s  robots 0 & 1  dist=0.366m < 1.300m
+[2m2026-12-18T08:46:42.422217Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=22.7s — 2 robot(s):
+[2m2026-12-18T08:46:42.422267Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(2.35,1.25,-4.34) vel=1.426 m/s  factors=11  min_dist=0.588
+[2m2026-12-18T08:46:42.422272Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(2.95,1.25,-4.34) vel=-0.300 m/s  factors=11  min_dist=0.600
+[2m2026-12-18T08:46:43.222463Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=23.5s  robots 0 & 1  dist=0.810m < 1.300m
+[2m2026-12-18T08:46:44.522471Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] t=24.8s — 2 robot(s):
+[2m2026-12-18T08:46:44.522527Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 0: pos=(2.35,1.25,-4.34) vel=0.048 m/s  factors=11  min_dist=0.960
+[2m2026-12-18T08:46:44.522533Z[0m [32m INFO[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor]   robot 1: pos=(3.32,1.25,-4.34) vel=-0.300 m/s  factors=11  min_dist=0.972
+[2m2026-12-18T08:46:45.021771Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=25.3s  robots 0 & 1  dist=0.983m < 1.300m
+[2m2026-12-18T08:46:46.021727Z[0m [33m WARN[0m [2mvisualiser::addons::debug_monitor[0m[2m:[0m [debug_monitor] PROXIMITY t=26.3s  robots 0 & 1  dist=1.047m < 1.300m

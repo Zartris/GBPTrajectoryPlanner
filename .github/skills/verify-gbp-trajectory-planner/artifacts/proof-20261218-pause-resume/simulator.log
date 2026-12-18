@@ -1,0 +1,109 @@
+[2m2026-12-18T08:26:57.238765Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m config loaded: d_safe=1.3, iters=10/10, v_min=-0.3, v_max=2.5
+[2m2026-12-18T08:26:57.239022Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m scenario 'merge', map: maps/test_loop_map.yaml
+[2m2026-12-18T08:26:57.240878Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m scenario 'merge': spawning 2 robots
+[2m2026-12-18T08:26:57.240899Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m Robot 0: 13 edges, 38.51m (NodeId(3)->NodeId(36))
+[2m2026-12-18T08:26:57.240906Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m Robot 1: 16 edges, 38.10m (NodeId(30)->NodeId(36))
+[2m2026-12-18T08:26:57.241577Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m WebSocket server listening on ws://127.0.0.1:3108/ws (bind: 127.0.0.1:3108)
+[2m2026-12-18T08:26:57.433345Z[0m [32m INFO[0m [2msimulator::ws_server[0m[2m:[0m visualiser connected
+[2m2026-12-18T08:26:57.443558Z[0m [32m INFO[0m [2msimulator::ws_server[0m[2m:[0m visualiser disconnected
+[2m2026-12-18T08:26:58.223188Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R0: s=0.70 gbp_v=2.47 cmd_v=1.90 dist3d=2.05 ir=11 spread=2.70
+[2m2026-12-18T08:26:58.682421Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 0: edge transition: EdgeId(3) -> EdgeId(24) (s=1.81)
+[2m2026-12-18T08:26:59.222655Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R0: s=3.11 gbp_v=2.51 cmd_v=2.50 dist3d=2.25 ir=11 spread=2.71
+[2m2026-12-18T08:26:59.222661Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 1: edge transition: EdgeId(20) -> EdgeId(21) (s=3.04)
+[2m2026-12-18T08:26:59.222963Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R1: s=3.04 gbp_v=1.67 cmd_v=1.90 dist3d=2.31 ir=11 spread=2.01
+[2m2026-12-18T08:27:00.222620Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R1: s=4.37 gbp_v=1.87 cmd_v=1.57 dist3d=1.59 ir=11 spread=2.17
+[2m2026-12-18T08:27:00.582904Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 1: edge transition: EdgeId(21) -> EdgeId(22) (s=5.03)
+[2m2026-12-18T08:27:01.223175Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R0: s=7.62 gbp_v=2.38 cmd_v=2.12 dist3d=1.68 ir=11 spread=2.66
+[2m2026-12-18T08:27:01.602980Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 1: edge transition: EdgeId(22) -> EdgeId(23) (s=7.31)
+[2m2026-12-18T08:27:02.143404Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m MONITOR: 2 robots, min_dist=1.46m (R0↔R1), collisions=0, d_safe=1.3
+[2m2026-12-18T08:27:02.222997Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R1: s=8.08 gbp_v=2.09 cmd_v=1.47 dist3d=1.46 ir=11 spread=2.32
+[2m2026-12-18T08:27:03.223231Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R0: s=11.52 gbp_v=2.33 cmd_v=1.62 dist3d=1.60 ir=11 spread=2.56
+[2m2026-12-18T08:27:04.000047Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 1: edge transition: EdgeId(23) -> EdgeId(11) (s=12.08)
+[2m2026-12-18T08:27:04.000064Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R0: s=13.80 gbp_v=1.84 cmd_v=2.44 dist3d=1.46 ir=11 spread=2.30
+[2m2026-12-18T08:27:04.000162Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m R1: s=12.08 gbp_v=2.29 cmd_v=1.69 dist3d=1.47 ir=11 spread=2.54
+[2m2026-12-18T08:27:04.059658Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 0: edge transition: EdgeId(24) -> EdgeId(6) (s=13.94)
+[2m2026-12-18T08:27:04.479809Z[0m [32m INFO[0m [2msimulator::agent_runner[0m[2m:[0m robot 1: edge transition: EdgeId(11) -> EdgeId(12) (s=13.11)
+[2m2026-12-18T08:27:04.819645Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=1.108m (< 1.15m) R0: s=15.43 v=1.68 pos=[18.62,7.30,0.00] R1: s=13.96 v=2.50 pos=[18.78,8.40,0.00]
+[2m2026-12-18T08:27:04.919651Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.981m (< 1.15m) R0: s=15.57 v=1.74 pos=[18.69,7.19,0.00] R1: s=14.21 v=2.49 pos=[18.84,8.16,0.00]
+
+thread 'tokio-rt-worker' (111901) panicked at /home/zartris/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/heapless-0.8.0/src/vec.rs:465:9:
+assertion failed: index < self.len
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'tokio-rt-worker' (111903) panicked at /home/zartris/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/heapless-0.8.0/src/vec.rs:465:9:
+assertion failed: index < self.len
+[2m2026-12-18T08:27:05.019365Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.889m (< 1.15m) R0: s=15.74 v=1.79 pos=[18.76,7.02,0.00] R1: s=14.46 v=2.47 pos=[18.85,7.91,0.00]
+[2m2026-12-18T08:27:05.120129Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.892m (< 1.15m) R0: s=15.96 v=1.79 pos=[18.83,6.82,0.00] R1: s=14.66 v=2.47 pos=[18.85,7.71,0.00]
+[2m2026-12-18T08:27:05.219900Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.734m (< 1.15m) R0: s=16.10 v=1.79 pos=[18.85,6.68,0.00] R1: s=14.95 v=2.47 pos=[18.85,7.42,0.00]
+[2m2026-12-18T08:27:05.319618Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.754m (< 1.15m) R0: s=16.32 v=1.79 pos=[18.85,6.47,0.00] R1: s=15.15 v=2.47 pos=[18.85,7.22,0.00]
+[2m2026-12-18T08:27:05.419329Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.600m (< 1.15m) R0: s=16.46 v=1.79 pos=[18.85,6.32,0.00] R1: s=15.45 v=2.47 pos=[18.85,6.92,0.00]
+[2m2026-12-18T08:27:05.519516Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.615m (< 1.15m) R0: s=16.68 v=1.79 pos=[18.85,6.11,0.00] R1: s=15.64 v=2.47 pos=[18.85,6.72,0.00]
+[2m2026-12-18T08:27:05.619239Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.462m (< 1.15m) R0: s=16.82 v=1.79 pos=[18.85,5.97,0.00] R1: s=15.94 v=2.47 pos=[18.85,6.43,0.00]
+[2m2026-12-18T08:27:05.719877Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.479m (< 1.15m) R0: s=17.03 v=1.79 pos=[18.85,5.75,0.00] R1: s=16.14 v=2.47 pos=[18.85,6.23,0.00]
+[2m2026-12-18T08:27:05.819525Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.326m (< 1.15m) R0: s=17.18 v=1.79 pos=[18.85,5.61,0.00] R1: s=16.43 v=2.47 pos=[18.85,5.93,0.00]
+[2m2026-12-18T08:27:05.919196Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.344m (< 1.15m) R0: s=17.39 v=1.79 pos=[18.85,5.39,0.00] R1: s=16.63 v=2.47 pos=[18.85,5.74,0.00]
+[2m2026-12-18T08:27:06.019755Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.190m (< 1.15m) R0: s=17.53 v=1.79 pos=[18.85,5.25,0.00] R1: s=16.93 v=2.47 pos=[18.85,5.44,0.00]
+[2m2026-12-18T08:27:06.119458Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.208m (< 1.15m) R0: s=17.75 v=1.79 pos=[18.85,5.03,0.00] R1: s=17.13 v=2.47 pos=[18.85,5.24,0.00]
+[2m2026-12-18T08:27:06.220101Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.054m (< 1.15m) R0: s=17.89 v=1.79 pos=[18.85,4.89,0.00] R1: s=17.42 v=2.47 pos=[18.85,4.95,0.00]
+[2m2026-12-18T08:27:06.319793Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.072m (< 1.15m) R0: s=18.11 v=1.79 pos=[18.85,4.68,0.00] R1: s=17.62 v=2.47 pos=[18.85,4.75,0.00]
+[2m2026-12-18T08:27:06.419497Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.082m (< 1.15m) R0: s=18.25 v=1.79 pos=[18.85,4.53,0.00] R1: s=17.92 v=2.47 pos=[18.83,4.45,0.00]
+[2m2026-12-18T08:27:06.520168Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.064m (< 1.15m) R0: s=18.47 v=1.79 pos=[18.78,4.33,0.00] R1: s=18.11 v=2.47 pos=[18.76,4.27,0.00]
+[2m2026-12-18T08:27:06.555743Z[0m [32m INFO[0m [2msimulator::ws_server[0m[2m:[0m visualiser connected
+[2m2026-12-18T08:27:06.620104Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.217m (< 1.15m) R0: s=18.61 v=1.79 pos=[18.73,4.19,0.00] R1: s=18.41 v=2.47 pos=[18.64,4.00,0.00]
+[2m2026-12-18T08:27:06.719791Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.200m (< 1.15m) R0: s=18.82 v=1.79 pos=[18.64,4.00,0.00] R1: s=18.61 v=2.47 pos=[18.52,3.84,0.00]
+[2m2026-12-18T08:27:06.819607Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.353m (< 1.15m) R0: s=18.97 v=1.79 pos=[18.56,3.88,0.00] R1: s=18.90 v=2.47 pos=[18.31,3.63,0.00]
+[2m2026-12-18T08:27:06.919207Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.335m (< 1.15m) R0: s=19.18 v=1.79 pos=[18.42,3.72,0.00] R1: s=19.10 v=2.47 pos=[18.15,3.51,0.00]
+[2m2026-12-18T08:27:06.919253Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m MONITOR: 2 robots, min_dist=0.34m (R0↔R1), collisions=22, d_safe=1.3
+[2m2026-12-18T08:27:07.020104Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.488m (< 1.15m) R0: s=19.32 v=1.79 pos=[18.31,3.63,0.00] R1: s=19.40 v=2.47 pos=[17.90,3.36,0.00]
+[2m2026-12-18T08:27:07.119654Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.472m (< 1.15m) R0: s=19.54 v=1.79 pos=[18.14,3.50,0.00] R1: s=19.60 v=2.47 pos=[17.74,3.25,0.00]
+[2m2026-12-18T08:27:07.219699Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.623m (< 1.15m) R0: s=19.68 v=1.79 pos=[18.01,3.43,0.00] R1: s=19.89 v=2.47 pos=[17.49,3.10,0.00]
+[2m2026-12-18T08:27:07.319328Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.607m (< 1.15m) R0: s=19.90 v=1.79 pos=[17.83,3.31,0.00] R1: s=20.09 v=2.47 pos=[17.32,2.99,0.00]
+[2m2026-12-18T08:27:07.420697Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.765m (< 1.15m) R0: s=20.04 v=1.79 pos=[17.71,3.24,0.00] R1: s=20.39 v=2.47 pos=[17.06,2.84,0.00]
+[2m2026-12-18T08:27:07.519312Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.746m (< 1.15m) R0: s=20.26 v=1.79 pos=[17.53,3.12,0.00] R1: s=20.58 v=2.47 pos=[16.89,2.73,0.00]
+[2m2026-12-18T08:27:07.556927Z[0m [32m INFO[0m [2msimulator::ws_server[0m[2m:[0m visualiser disconnected
+[2m2026-12-18T08:27:07.619452Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.899m (< 1.15m) R0: s=20.40 v=1.79 pos=[17.41,3.05,0.00] R1: s=20.88 v=2.47 pos=[16.64,2.58,0.00]
+[2m2026-12-18T08:27:07.720027Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.884m (< 1.15m) R0: s=20.61 v=1.79 pos=[17.23,2.94,0.00] R1: s=21.08 v=2.47 pos=[16.48,2.47,0.00]
+[2m2026-12-18T08:27:07.820127Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=1.034m (< 1.15m) R0: s=20.76 v=1.79 pos=[17.10,2.86,0.00] R1: s=21.37 v=2.47 pos=[16.22,2.31,0.00]
+[2m2026-12-18T08:27:07.919824Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=1.016m (< 1.15m) R0: s=20.97 v=1.79 pos=[16.92,2.75,0.00] R1: s=21.57 v=2.47 pos=[16.06,2.21,0.00]
+[2m2026-12-18T08:27:11.920111Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m MONITOR: 2 robots, min_dist=3.74m (R0↔R1), collisions=32, d_safe=1.3
+[2m2026-12-18T08:27:16.919806Z[0m [32m INFO[0m [2msimulator[0m[2m:[0m MONITOR: 2 robots, min_dist=1.46m (R0↔R1), collisions=32, d_safe=1.3
+[2m2026-12-18T08:27:17.119806Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=1.108m (< 1.15m) R0: s=37.40 v=1.79 pos=[3.46,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.220598Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.893m (< 1.15m) R0: s=37.62 v=1.79 pos=[3.24,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.319962Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.750m (< 1.15m) R0: s=37.76 v=1.79 pos=[3.10,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.420109Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.535m (< 1.15m) R0: s=37.98 v=1.79 pos=[2.89,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.520188Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.392m (< 1.15m) R0: s=38.12 v=1.79 pos=[2.74,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.619471Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.177m (< 1.15m) R0: s=38.34 v=1.79 pos=[2.53,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.719836Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.034m (< 1.15m) R0: s=38.48 v=1.79 pos=[2.38,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.820167Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:17.919729Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.020191Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.120057Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.220186Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.320063Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.420376Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.519610Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.619237Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.719741Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.819737Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:18.919563Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.020054Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.120071Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.219321Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.319949Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.419506Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.519449Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.619641Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.720382Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.819416Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:19.919705Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.019536Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.119856Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.219911Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.319443Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.419903Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.519695Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.620416Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.719334Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.819380Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:20.920010Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]
+[2m2026-12-18T08:27:21.020082Z[0m [33m WARN[0m [2msimulator[0m[2m:[0m COLLISION R0↔R1: dist=0.000m (< 1.15m) R0: s=38.51 v=1.79 pos=[2.35,4.34,1.25] R1: s=38.10 v=2.47 pos=[2.35,4.34,1.25]

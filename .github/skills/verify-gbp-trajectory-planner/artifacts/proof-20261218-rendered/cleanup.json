@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "processes": {
+    "simulator": {
+      "command": "/home/zartris/code/rust/GBPTrajectoryPlanner/target/debug/simulator --config /home/zartris/code/rust/GBPTrajectoryPlanner/config/config.toml --scenario /home/zartris/code/rust/GBPTrajectoryPlanner/config/scenarios/merge.toml --bind 127.0.0.1:3110",
+      "owned": true,
+      "pid": 136996,
+      "pid_file": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered/simulator.pid",
+      "stopped": true
+    },
+    "visualiser": {
+      "command": "/home/zartris/code/rust/GBPTrajectoryPlanner/target/debug/visualiser",
+      "owned": true,
+      "pid": 136997,
+      "pid_file": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered/visualiser.pid",
+      "stopped": true
+    }
+  },
+  "run_dir": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered"
+}

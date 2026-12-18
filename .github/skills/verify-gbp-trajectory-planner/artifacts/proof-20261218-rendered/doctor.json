@@ -1,0 +1,197 @@
+{
+  "checks": {
+    "rendered_screenshot": {
+      "bytes": 77015,
+      "ok": true,
+      "path": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-rendered/visualiser.png"
+    },
+    "simulator_listening": {
+      "ok": true
+    },
+    "simulator_process": {
+      "alive": true,
+      "command": "/home/zartris/code/rust/GBPTrajectoryPlanner/target/debug/simulator --config /home/zartris/code/rust/GBPTrajectoryPlanner/config/config.toml --scenario /home/zartris/code/rust/GBPTrajectoryPlanner/config/scenarios/merge.toml --bind 127.0.0.1:3110",
+      "expected_command": "target/debug/simulator",
+      "ok": true,
+      "pid": 136996
+    },
+    "visualiser_connected": {
+      "ok": true
+    },
+    "visualiser_process": {
+      "alive": true,
+      "command": "/home/zartris/code/rust/GBPTrajectoryPlanner/target/debug/visualiser",
+      "expected_command": "target/debug/visualiser",
+      "ok": true,
+      "pid": 136997
+    },
+    "websocket_robots": {
+      "ids": [
+        0,
+        1
+      ],
+      "ok": true,
+      "sources": [
+        "Simulated"
+      ]
+    }
+  },
+  "ok": true,
+  "pids": {
+    "simulator": 136996,
+    "visualiser": 136997
+  },
+  "samples": {
+    "0": {
+      "active_factors": [
+        1
+      ],
+      "active_ir_timesteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "belief_means": [
+        26.749594,
+        27.001772,
+        27.253124,
+        27.503798,
+        27.753893,
+        28.00349,
+        28.25266,
+        28.501455,
+        28.749933,
+        28.99808,
+        29.24587,
+        29.454504
+      ],
+      "belief_vars": [
+        0.00026978817,
+        0.00023470484,
+        0.00021466087,
+        0.00020401261,
+        0.00019971507,
+        0.00020053294,
+        0.0002067013,
+        0.00021998354,
+        0.0002441474,
+        0.00028594706,
+        0.00035676546,
+        0.002435091
+      ],
+      "current_edge": 36,
+      "ir_factor_count": 11,
+      "min_neighbour_dist_3d": 0.7806654,
+      "planned_edges": [
+        3,
+        24,
+        6,
+        32,
+        33,
+        7,
+        10,
+        36,
+        13,
+        37,
+        17,
+        18,
+        40
+      ],
+      "pos_3d": [
+        11.543932,
+        0.0,
+        -1.39
+      ],
+      "position_s": 2.9850674,
+      "raw_gbp_velocity": 2.521782,
+      "robot_id": 0,
+      "source": "Simulated",
+      "velocity": 1.5334561
+    },
+    "1": {
+      "active_factors": [
+        0
+      ],
+      "active_ir_timesteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "belief_means": [
+        25.469007,
+        25.437399,
+        25.458672,
+        25.539518,
+        25.668268,
+        25.841845,
+        26.052475,
+        26.294777,
+        26.54611,
+        26.763859,
+        26.97992,
+        27.189924
+      ],
+      "belief_vars": [
+        0.00054109516,
+        0.00057849276,
+        0.0017575502,
+        0.0022536963,
+        0.002179079,
+        0.0016688847,
+        0.000726713,
+        0.0005657236,
+        0.0005793612,
+        0.0013597787,
+        0.0018653006,
+        0.0029996678
+      ],
+      "current_edge": 36,
+      "ir_factor_count": 11,
+      "min_neighbour_dist_3d": 0.73300266,
+      "planned_edges": [
+        20,
+        21,
+        22,
+        23,
+        11,
+        12,
+        32,
+        33,
+        7,
+        10,
+        36,
+        13,
+        37,
+        17,
+        18,
+        40
+      ],
+      "pos_3d": [
+        12.276935,
+        0.0,
+        -1.39
+      ],
+      "position_s": 2.2520657,
+      "raw_gbp_velocity": -0.31608582,
+      "robot_id": 1,
+      "source": "Simulated",
+      "velocity": 1.1175467
+    }
+  }
+}

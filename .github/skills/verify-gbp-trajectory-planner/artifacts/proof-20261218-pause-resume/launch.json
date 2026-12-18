@@ -1,0 +1,9 @@
+{
+  "port": 3108,
+  "revision": "0c33450f8553a716cf4b6781b554c1bb041f9974",
+  "run_dir": "/home/zartris/code/rust/GBPTrajectoryPlanner/.github/skills/verify-gbp-trajectory-planner/artifacts/proof-20261218-pause-resume",
+  "scenario": "/home/zartris/code/rust/GBPTrajectoryPlanner/config/scenarios/merge.toml",
+  "simulator_pid": 111878,
+  "visualiser_pid": null,
+  "visualiser_started": false
+}
