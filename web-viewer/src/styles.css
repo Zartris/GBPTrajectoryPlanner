@@ -341,8 +341,12 @@ button.primary:hover:not(:disabled) {
 .inspector-panel {
   top: 14px;
   right: 14px;
-  width: 290px;
+  width: 370px;
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
   padding: 15px;
+  scrollbar-color: #4c566e transparent;
+  scrollbar-width: thin;
 }
 
 .icon-button {
@@ -363,19 +367,75 @@ button.primary:hover:not(:disabled) {
 .telemetry-grid dt { margin-bottom: 4px; color: var(--text-dim); font-size: 9px; }
 .telemetry-grid dd { margin: 0; color: var(--text); font-family: var(--mono); font-size: 11px; }
 
-.belief-meter {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px;
+.inspector-section {
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+.inspector-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.inspector-section-heading h3 {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.inspector-section-heading span {
   color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.diagnostic-table-wrap {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.diagnostic-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-family: var(--mono);
   font-size: 9px;
 }
 
-.belief-meter strong { color: var(--text); font-family: var(--mono); font-size: 9px; font-weight: 500; }
-.belief-meter > div { display: flex; grid-column: 1 / -1; align-items: end; gap: 3px; height: 22px; margin-top: 3px; }
-.belief-meter i { display: block; flex: 1; min-height: 3px; background: var(--link); opacity: 0.72; }
+.diagnostic-table th,
+.diagnostic-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.diagnostic-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  color: var(--text-dim);
+  background: #1b2131;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.diagnostic-table tr:last-child td { border-bottom: 0; }
+.diagnostic-table th:first-child,
+.diagnostic-table td:first-child { text-align: left; }
+
+.factor-table th:nth-child(2),
+.factor-table td:nth-child(2) {
+  text-align: left;
+}
 
 .inspect-button {
   width: 100%;
@@ -385,10 +445,28 @@ button.primary:hover:not(:disabled) {
 }
 
 .inspect-result {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 9px;
-  color: var(--ok);
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid rgba(126, 200, 200, 0.35);
+}
+
+.inspect-result .inspector-section-heading { margin-bottom: 0; }
+.inspect-result .inspector-section-heading h3 { color: var(--ok); }
+
+.inspect-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 10px;
+  margin: 0;
+}
+
+.inspect-summary div { min-width: 0; }
+.inspect-summary dt { color: var(--text-dim); font-size: 8px; }
+.inspect-summary dd {
+  margin: 2px 0 0;
+  color: var(--text);
   font-family: var(--mono);
   font-size: 9px;
 }
@@ -453,7 +531,7 @@ button.primary:hover:not(:disabled) {
   .performance, .pace-control, .connection { display: none; }
   .fleet-panel, .layers-panel { width: 210px; }
   .map-caption { left: 238px; }
-  .inspector-panel { width: 250px; }
+  .inspector-panel { width: 330px; }
 }
 
 @media (max-width: 720px) {
@@ -462,7 +540,12 @@ button.primary:hover:not(:disabled) {
   .run-id span:last-child { display: none; }
   .layers-panel { display: none; }
   .fleet-panel { width: 180px; }
-  .inspector-panel { top: auto; bottom: 42px; width: calc(100% - 28px); }
+  .inspector-panel {
+    top: auto;
+    bottom: 42px;
+    width: calc(100% - 28px);
+    max-height: calc(100% - 56px);
+  }
   .map-caption { left: 14px; }
 }
 

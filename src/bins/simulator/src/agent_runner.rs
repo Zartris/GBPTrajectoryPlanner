@@ -116,6 +116,7 @@ impl AgentRunner {
             local_s,
             pos_3d,
             active_factor_count: self.agent.interrobot_factor_count(),
+            active_ir_robot_ids: self.agent.active_ir_robot_ids(),
             active_ir_timesteps: self.agent.active_ir_timesteps(),
             belief_means,
             belief_vars,
@@ -174,6 +175,7 @@ pub struct StepOut {
     pub local_s: f32,
     pub pos_3d: [f32; 3],
     pub active_factor_count: usize,
+    pub active_ir_robot_ids: HVec<gbp_comms::RobotId, { gbp_map::MAX_NEIGHBOURS }>,
     pub active_ir_timesteps: HVec<u8, MAX_HORIZON>,
     pub belief_means: [f32; MAX_HORIZON],
     pub belief_vars: [f32; MAX_HORIZON],
@@ -280,14 +282,7 @@ pub async fn agent_task(
             belief_vars: out.belief_vars,
             planned_edges,
             ir_factor_count: out.active_factor_count as u16,
-            active_factors: {
-                let mut af = HVec::new();
-                if out.active_factor_count > 0 {
-                    let other = if robot_id == 0 { 1 } else { 0 };
-                    let _ = af.push(other);
-                }
-                af
-            },
+            active_factors: out.active_ir_robot_ids,
             active_ir_timesteps: out.active_ir_timesteps,
             raw_gbp_velocity: out.raw_gbp_velocity,
             min_neighbour_dist_3d: out.min_neighbour_dist_3d,
