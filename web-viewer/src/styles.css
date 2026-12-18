@@ -323,7 +323,7 @@ button.primary:hover:not(:disabled) {
 
 .camera-controls {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 5px;
   margin-top: 10px;
   padding-top: 10px;
@@ -337,6 +337,34 @@ button.primary:hover:not(:disabled) {
 }
 
 .camera-controls button.active { color: var(--accent); border-color: var(--accent); }
+
+.keyboard-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 10px;
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.keyboard-help span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.keyboard-help kbd {
+  min-width: 16px;
+  padding: 2px 4px;
+  color: var(--text);
+  background: #141927;
+  border: 1px solid #3a4254;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 #080b12;
+  font-family: var(--mono);
+  font-size: 8px;
+  text-align: center;
+}
 
 .inspector-panel {
   top: 14px;
