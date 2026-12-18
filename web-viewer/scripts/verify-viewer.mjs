@@ -175,6 +175,19 @@ try {
   );
   await page.keyboard.press('c');
   await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'orbit');
+  const orbitBeforePanKey = await page.evaluate(() => window.__gbpViewer.camera());
+  await page.keyboard.press('d');
+  await page.waitForTimeout(100);
+  const orbitAfterPanKey = await page.evaluate(() => window.__gbpViewer.camera());
+  if (
+    Math.hypot(
+      orbitAfterPanKey.target[0] - orbitBeforePanKey.target[0],
+      orbitAfterPanKey.target[1] - orbitBeforePanKey.target[1],
+      orbitAfterPanKey.target[2] - orbitBeforePanKey.target[2],
+    ) > 0.0001
+  ) {
+    throw new Error('WASD panned the camera while in orbit mode');
+  }
   await page.keyboard.press('c');
   await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'pan');
   result.actions.push('keypress-camera-mode-toggle');

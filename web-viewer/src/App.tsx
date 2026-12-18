@@ -216,6 +216,7 @@ export default function App() {
       };
       const pan = direction[key];
       if (pan) {
+        if (cameraMode !== 'pan') return;
         event.preventDefault();
         setFollow(false);
         rendererRef.current?.setFollow(false);
