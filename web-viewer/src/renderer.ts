@@ -25,6 +25,7 @@ const NODE_COLORS = {
 interface RendererOptions {
   onSelect: (robotId: number | null) => void;
   onFps: (fps: number) => void;
+  onRenderError: (error: unknown) => void;
 }
 
 export class FleetRenderer {
@@ -73,6 +74,7 @@ export class FleetRenderer {
       canvas,
       antialias: true,
       powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x0a0e17, 1);
@@ -160,6 +162,20 @@ export class FleetRenderer {
     this.follow = false;
     this.camera.up.set(0, 1, 0);
     this.frameMap();
+  }
+
+  async capturePng(): Promise<Blob> {
+    if (!this.running) throw new Error('Cannot capture a disposed WebGL renderer');
+    this.renderer.render(this.scene, this.camera);
+    return await new Promise<Blob>((resolve, reject) => {
+      this.canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('WebGL canvas returned an empty screenshot'));
+          return;
+        }
+        resolve(blob);
+      }, 'image/png');
+    });
   }
 
   dispose(): void {
@@ -268,7 +284,13 @@ export class FleetRenderer {
       }
     }
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    try {
+      this.renderer.render(this.scene, this.camera);
+    } catch (error) {
+      this.running = false;
+      this.options.onRenderError(error);
+      throw error;
+    }
     this.fpsFrames += 1;
     const elapsed = now - this.fpsWindowStarted;
     if (elapsed >= 750) {

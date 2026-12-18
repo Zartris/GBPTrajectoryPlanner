@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AddonPanel } from './addons';
 import { FleetRenderer } from './renderer';
 import { SimulationStore } from './store';
 import {
@@ -15,6 +16,8 @@ interface ViewerTestHooks {
   snapshot: () => ReturnType<SimulationStore['snapshot']>;
   selectRobot: (robotId: number | null) => void;
   orientation: (robotId: number) => RobotOrientation | null;
+  disconnect: () => void;
+  reconnect: () => void;
 }
 
 declare global {
@@ -84,6 +87,11 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
   const [pace, setPace] = useState(1);
+  const capturePng = useCallback(async (): Promise<Blob> => {
+    const renderer = rendererRef.current;
+    if (!renderer) throw new Error('WebGL renderer is not available');
+    return renderer.capturePng();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -97,6 +105,12 @@ export default function App() {
         }
       },
       onFps: (fps) => store.updateRenderMetrics(fps),
+      onRenderError: (error) => {
+        const message = error instanceof Error ? error.message : String(error);
+        setLoadError(`WebGL render failed: ${message}`);
+        store.appendLog('system', 'error', `WebGL render failed: ${message}`);
+        console.error('[viewer render]', error);
+      },
     });
     rendererRef.current = renderer;
 
@@ -114,6 +128,7 @@ export default function App() {
         if (!nextStatus || !map) throw new Error('Viewer API returned an invalid payload');
         setStatus(nextStatus);
         renderer.setMap(map);
+        store.setSafetyDistance(nextStatus.d_safe);
         store.connect();
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Viewer API unavailable';
@@ -128,6 +143,8 @@ export default function App() {
       snapshot: () => store.snapshot(),
       selectRobot: (robotId) => store.selectRobot(robotId),
       orientation: (robotId) => renderer.robotOrientation(robotId),
+      disconnect: () => store.disconnect(),
+      reconnect: () => store.connect(),
     };
 
     return () => {
@@ -219,8 +236,9 @@ export default function App() {
         </div>
       </header>
 
-      <main className="stage">
+      <main className={`stage${selected ? ' inspector-open' : ''}`}>
         <canvas ref={canvasRef} data-testid="fleet-canvas" aria-label="Three dimensional fleet map" />
+        <AddonPanel store={store} capturePng={capturePng} />
 
         <aside className="viewer-panel fleet-panel" aria-label="Fleet roster">
           <div className="panel-heading">
