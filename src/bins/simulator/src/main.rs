@@ -399,8 +399,9 @@ async fn main() {
                                     }
                                     factors_json.push(']');
                                     let response = format!(
-                                        r#"{{"type":"inspect_response","robot_id":{},"variable_k":{},"mean":{},"variance":{},"factors":{}}}"#,
-                                        robot_id, var_k, data.mean, data.variance, factors_json
+                                        r#"{{"type":"inspect_response","robot_id":{},"variable_k":{},"mean":{},"variance":{},"eta":{},"lambda":{},"num_connected_factors":{},"factors":{}}}"#,
+                                        robot_id, var_k, data.mean, data.variance, data.eta,
+                                        data.lambda, data.num_connected_factors, factors_json
                                     );
                                     info!("inspect R{} k={}: mean={:.3} var={:.3} factors={}",
                                         robot_id, var_k, data.mean, data.variance, data.num_connected_factors);

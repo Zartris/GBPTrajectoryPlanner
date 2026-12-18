@@ -63,6 +63,9 @@ export interface InspectResponse {
   variable_k: number;
   mean: number;
   variance: number;
+  eta: number;
+  lambda: number;
+  num_connected_factors: number;
   factors: InspectFactor[];
 }
 
@@ -261,6 +264,9 @@ export function parseInspectResponse(value: unknown): InspectResponse | null {
     || !Number.isInteger(value.variable_k)
     || !isFiniteNumber(value.mean)
     || !isFiniteNumber(value.variance)
+    || !isFiniteNumber(value.eta)
+    || !isFiniteNumber(value.lambda)
+    || !Number.isInteger(value.num_connected_factors)
     || !Array.isArray(value.factors)
   ) {
     return null;
@@ -286,6 +292,9 @@ export function parseInspectResponse(value: unknown): InspectResponse | null {
     variable_k: Number(value.variable_k),
     mean: value.mean,
     variance: value.variance,
+    eta: value.eta,
+    lambda: value.lambda,
+    num_connected_factors: Number(value.num_connected_factors),
     factors,
   };
 }

@@ -26,6 +26,16 @@ impl InterRobotFactorSet {
         self.entries.len()
     }
 
+    pub fn robot_ids(&self) -> Vec<RobotId, MAX_NEIGHBOURS> {
+        let mut robot_ids = Vec::new();
+        for &(robot_id, _, _) in self.entries.iter() {
+            if !robot_ids.contains(&robot_id) {
+                let _ = robot_ids.push(robot_id);
+            }
+        }
+        robot_ids
+    }
+
     /// Count factors for a specific robot.
     pub fn count_for(&self, robot_id: RobotId) -> usize {
         self.entries
@@ -175,6 +185,7 @@ mod tests {
         assert_eq!(set.count_for(1), 3);
         assert_eq!(set.count_for(2), 1);
         assert_eq!(set.count(), 4);
+        assert_eq!(set.robot_ids().as_slice(), &[1, 2]);
     }
 
     #[test]

@@ -149,6 +149,11 @@ impl<C: CommsInterface> RobotAgent<C> {
         self.ir_set.count()
     }
 
+    /// Which neighbour robots currently have inter-robot factors.
+    pub fn active_ir_robot_ids(&self) -> Vec<RobotId, MAX_NEIGHBOURS> {
+        self.ir_set.robot_ids()
+    }
+
     /// Which variable timesteps have active IR factors in the viewer.
     pub fn active_ir_timesteps(&self) -> Vec<u8, MAX_HORIZON> {
         let mut ts = Vec::new();
