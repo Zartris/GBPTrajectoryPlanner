@@ -5,6 +5,7 @@ export interface ViewerStatus {
   map_id: string;
   robot_count: number;
   d_safe: number;
+  activation_range: number;
   websocket_path: string;
 }
 
@@ -52,6 +53,10 @@ export interface CollisionEvent {
   dist: number;
 }
 
+export interface CollisionRecord extends CollisionEvent {
+  receivedAt: number;
+}
+
 export interface InspectFactor {
   kind: string;
   msg_eta: number;
@@ -66,7 +71,23 @@ export interface InspectResponse {
   factors: InspectFactor[];
 }
 
-export type LayerKey = 'track' | 'nodes' | 'robots' | 'paths' | 'beliefs' | 'factors' | 'grid';
+export type LayerKey =
+  | 'track'
+  | 'mainlines'
+  | 'markers'
+  | 'nodes'
+  | 'edges'
+  | 'robots'
+  | 'paths'
+  | 'beliefs'
+  | 'factors'
+  | 'uncertainty'
+  | 'traces'
+  | 'communication'
+  | 'safetyDistance'
+  | 'colliders'
+  | 'collisions'
+  | 'grid';
 export type LayerVisibility = Record<LayerKey, boolean>;
 
 export type ConnectionState =
@@ -132,6 +153,7 @@ export function parseViewerStatus(value: unknown): ViewerStatus | null {
     || typeof value.map_id !== 'string'
     || !Number.isInteger(value.robot_count)
     || !isFiniteNumber(value.d_safe)
+    || !isFiniteNumber(value.activation_range)
     || typeof value.websocket_path !== 'string'
   ) {
     return null;
@@ -141,6 +163,7 @@ export function parseViewerStatus(value: unknown): ViewerStatus | null {
     map_id: value.map_id,
     robot_count: Number(value.robot_count),
     d_safe: value.d_safe,
+    activation_range: value.activation_range,
     websocket_path: value.websocket_path,
   };
 }

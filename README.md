@@ -81,7 +81,10 @@ Open `http://localhost:5173`. The viewer shows:
 
 The viewer includes:
 - **Pause / Resume** — controls the simulator through its production WebSocket
-- **View layers** — toggles track, nodes, robots, routes, beliefs, factors, and grid
+- **View layers** — independently toggles physical track, mainlines, markers, nodes,
+  edges, robots, planned paths, beliefs, factors, uncertainty bars, path traces,
+  communication radius, IR safety markers, colliders, collisions, and grid;
+  None / All / Flip / Reset apply bulk presets
 - **Robot inspector** — exposes velocity, route position, distance, and factor count
 
 ### Running Tests
