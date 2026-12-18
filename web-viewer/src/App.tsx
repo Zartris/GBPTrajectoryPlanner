@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FleetRenderer } from './renderer';
+import { FleetRenderer, type CameraMode, type CameraSnapshot } from './renderer';
 import { SimulationStore } from './store';
 import {
   parseViewerMap,
@@ -13,6 +13,7 @@ import {
 interface ViewerTestHooks {
   ready: () => boolean;
   snapshot: () => ReturnType<SimulationStore['snapshot']>;
+  camera: () => CameraSnapshot;
   selectRobot: (robotId: number | null) => void;
   orientation: (robotId: number) => RobotOrientation | null;
 }
@@ -74,6 +75,13 @@ function connectionLabel(connection: ReturnType<SimulationStore['snapshot']>['co
   }
 }
 
+function isFormControl(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement
+    && target.closest(
+      'input, textarea, select, button, option, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
+    ) !== null;
+}
+
 export default function App() {
   const [store] = useState(() => new SimulationStore());
   const version = useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
@@ -83,6 +91,7 @@ export default function App() {
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
+  const [cameraMode, setCameraMode] = useState<CameraMode>('orbit');
   const [pace, setPace] = useState(1);
 
   useEffect(() => {
@@ -126,6 +135,7 @@ export default function App() {
     window.__gbpViewer = {
       ready: () => store.robots.size > 0 && store.connection.kind === 'online',
       snapshot: () => store.snapshot(),
+      camera: () => renderer.cameraSnapshot(),
       selectRobot: (robotId) => store.selectRobot(robotId),
       orientation: (robotId) => renderer.robotOrientation(robotId),
     };
@@ -165,6 +175,95 @@ export default function App() {
   const chooseRobot = (robotId: number): void => {
     store.selectRobot(robotId);
   };
+
+  const changeCameraMode = (mode: CameraMode): void => {
+    setCameraMode(mode);
+    rendererRef.current?.setCameraMode(mode);
+  };
+
+  const toggleCameraMode = (): void => {
+    changeCameraMode(cameraMode === 'orbit' ? 'pan' : 'orbit');
+  };
+
+  const resetCamera = (): void => {
+    setFollow(false);
+    setCameraMode('orbit');
+    rendererRef.current?.resetCamera();
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (
+        event.defaultPrevented
+        || event.altKey
+        || event.ctrlKey
+        || event.metaKey
+        || isFormControl(event.target)
+      ) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      const direction: Record<string, [number, number]> = {
+        w: [0, 1],
+        arrowup: [0, 1],
+        a: [-1, 0],
+        arrowleft: [-1, 0],
+        s: [0, -1],
+        arrowdown: [0, -1],
+        d: [1, 0],
+        arrowright: [1, 0],
+      };
+      const pan = direction[key];
+      if (pan) {
+        event.preventDefault();
+        setFollow(false);
+        rendererRef.current?.setFollow(false);
+        rendererRef.current?.panCamera(...pan);
+        return;
+      }
+
+      if (key === 'c') {
+        event.preventDefault();
+        if (!event.repeat) toggleCameraMode();
+        return;
+      }
+
+      if (key === 'tab') {
+        const robotIds = [...store.robots.keys()].sort((left, right) => left - right);
+        if (robotIds.length === 0 || event.repeat) return;
+        event.preventDefault();
+        const currentIndex = store.selectedRobot === null
+          ? -1
+          : robotIds.indexOf(store.selectedRobot);
+        const step = event.shiftKey ? -1 : 1;
+        const nextIndex = currentIndex < 0
+          ? (step > 0 ? 0 : robotIds.length - 1)
+          : (currentIndex + step + robotIds.length) % robotIds.length;
+        const nextRobotId = robotIds[nextIndex];
+        if (nextRobotId === undefined) return;
+        store.selectRobot(nextRobotId);
+        setFollow(true);
+        rendererRef.current?.setFollow(true);
+        return;
+      }
+
+      if (key === 'escape' && follow) {
+        event.preventDefault();
+        setFollow(false);
+        rendererRef.current?.setFollow(false);
+        return;
+      }
+
+      if (key === 'r') {
+        event.preventDefault();
+        if (!event.repeat) resetCamera();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cameraMode, follow, store]);
 
   return (
     <div className="shell" data-testid="viewer-root" data-ready={ready ? 'true' : 'false'}>
@@ -220,7 +319,14 @@ export default function App() {
       </header>
 
       <main className="stage">
-        <canvas ref={canvasRef} data-testid="fleet-canvas" aria-label="Three dimensional fleet map" />
+        <canvas
+          ref={canvasRef}
+          tabIndex={0}
+          data-testid="fleet-canvas"
+          data-camera-mode={cameraMode}
+          data-following={follow ? 'true' : 'false'}
+          aria-label="Three dimensional fleet map"
+        />
 
         <aside className="viewer-panel fleet-panel" aria-label="Fleet roster">
           <div className="panel-heading">
@@ -276,6 +382,16 @@ export default function App() {
           <div className="camera-controls" aria-label="Camera controls">
             <button
               type="button"
+              className={cameraMode === 'pan' ? 'active' : ''}
+              data-testid="camera-mode"
+              aria-label={`Camera input mode: ${cameraMode}. Toggle orbit and pan.`}
+              aria-pressed={cameraMode === 'pan'}
+              onClick={toggleCameraMode}
+            >
+              {cameraMode === 'orbit' ? 'Orbit' : 'Pan'}
+            </button>
+            <button
+              type="button"
               data-testid="camera-perspective"
               onClick={() => {
                 setFollow(false);
@@ -305,11 +421,17 @@ export default function App() {
               Follow
             </button>
             <button type="button" data-testid="camera-reset" onClick={() => {
-              setFollow(false);
-              rendererRef.current?.resetCamera();
+              resetCamera();
             }}>
               Reset
             </button>
+          </div>
+          <div className="keyboard-help" data-testid="camera-keyboard-help" aria-label="Camera keyboard controls">
+            <span><kbd>C</kbd> orbit / pan</span>
+            <span><kbd>WASD</kbd> <kbd>Arrows</kbd> pan</span>
+            <span><kbd>Tab</kbd> follow robots</span>
+            <span><kbd>Esc</kbd> exit follow</span>
+            <span><kbd>R</kbd> reset camera</span>
           </div>
         </aside>
 
@@ -324,7 +446,11 @@ export default function App() {
                 className="icon-button"
                 type="button"
                 aria-label="Close robot inspector"
-                onClick={() => store.selectRobot(null)}
+                onClick={() => {
+                  setFollow(false);
+                  rendererRef.current?.setFollow(false);
+                  store.selectRobot(null);
+                }}
               >
                 ×
               </button>

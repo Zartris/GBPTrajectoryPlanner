@@ -27,6 +27,16 @@ interface RendererOptions {
   onFps: (fps: number) => void;
 }
 
+export type CameraMode = 'orbit' | 'pan';
+
+export interface CameraSnapshot {
+  mode: CameraMode;
+  following: boolean;
+  position: [number, number, number];
+  target: [number, number, number];
+  up: [number, number, number];
+}
+
 export class FleetRenderer {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -57,6 +67,7 @@ export class FleetRenderer {
   private animationFrame = 0;
   private running = true;
   private follow = false;
+  private cameraMode: CameraMode = 'orbit';
   private lastStoreVersion = -1;
   private lastFrameAt = performance.now();
   private fpsWindowStarted = performance.now();
@@ -85,6 +96,7 @@ export class FleetRenderer {
     this.controls.screenSpacePanning = true;
     this.controls.minDistance = 2;
     this.controls.maxDistance = 500;
+    this.setCameraMode('orbit');
 
     const ambient = new THREE.HemisphereLight(0xb7c6e3, 0x111827, 2.2);
     const sun = new THREE.DirectionalLight(0xffffff, 2.8);
@@ -143,6 +155,34 @@ export class FleetRenderer {
     this.follow = enabled && this.store.selectedRobot !== null;
   }
 
+  setCameraMode(mode: CameraMode): void {
+    this.cameraMode = mode;
+    this.controls.mouseButtons.LEFT = mode === 'orbit' ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    this.controls.mouseButtons.RIGHT = mode === 'orbit' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  }
+
+  panCamera(horizontal: number, vertical: number): void {
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const amount = Math.max(this.mapSpan * 0.025, distance * 0.015);
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 1);
+    const offset = right.multiplyScalar(horizontal * amount)
+      .add(up.multiplyScalar(vertical * amount));
+    this.camera.position.add(offset);
+    this.controls.target.add(offset);
+    this.controls.update();
+  }
+
+  cameraSnapshot(): CameraSnapshot {
+    return {
+      mode: this.cameraMode,
+      following: this.follow,
+      position: this.camera.position.toArray(),
+      target: this.controls.target.toArray(),
+      up: this.camera.up.toArray(),
+    };
+  }
+
   robotOrientation(robotId: number): RobotOrientation | null {
     const robot = this.store.robots.get(robotId);
     if (!robot) return null;
@@ -158,6 +198,7 @@ export class FleetRenderer {
 
   resetCamera(): void {
     this.follow = false;
+    this.setCameraMode('orbit');
     this.camera.up.set(0, 1, 0);
     this.frameMap();
   }

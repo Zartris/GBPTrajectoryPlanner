@@ -13,6 +13,7 @@ function option(name, fallback = undefined) {
 
 const url = option('url', process.env.VIEWER_URL ?? 'http://127.0.0.1:5173');
 const outputPath = option('output');
+const cameraOnly = option('camera-only') === 'true';
 if (!outputPath) throw new Error('--output is required');
 const output = path.resolve(outputPath);
 await fs.mkdir(output, { recursive: true });
@@ -62,98 +63,100 @@ try {
   await page.getByTestId('robot-panel-0').waitFor();
   result.actions.push('select-robot-0');
 
-  await page.getByTestId('simulation-pace').selectOption('4');
-  await page.waitForFunction(
-    () => [0, 1].some((robotId) => {
-      const orientation = window.__gbpViewer.orientation(robotId);
-      return orientation !== null && Math.abs(orientation.pitch) > 1;
-    }),
-    undefined,
-    { timeout: 12_000, polling: 50 },
-  );
-  const orientationProof = await page.evaluate(() => {
-    for (const robotId of [0, 1]) {
-      const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
-      const orientation = window.__gbpViewer.orientation(robotId);
-      if (
-        robot
-        && orientation
-        && Math.abs(orientation.pitch) > 1
-        && orientation.roll === 0
-      ) {
-        return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
+  if (!cameraOnly) {
+    await page.getByTestId('simulation-pace').selectOption('4');
+    await page.waitForFunction(
+      () => [0, 1].some((robotId) => {
+        const orientation = window.__gbpViewer.orientation(robotId);
+        return orientation !== null && Math.abs(orientation.pitch) > 1;
+      }),
+      undefined,
+      { timeout: 12_000, polling: 50 },
+    );
+    const orientationProof = await page.evaluate(() => {
+      for (const robotId of [0, 1]) {
+        const robot = window.__gbpViewer.snapshot().robots.find((candidate) => candidate.robot_id === robotId);
+        const orientation = window.__gbpViewer.orientation(robotId);
+        if (
+          robot
+          && orientation
+          && Math.abs(orientation.pitch) > 1
+          && orientation.roll === 0
+        ) {
+          return { robotId, edge: robot.current_edge, position: robot.pos_3d, ...orientation };
+        }
       }
+      return null;
+    });
+    await page.getByTestId('simulation-pace').selectOption('1');
+    if (!orientationProof) throw new Error('No uphill robot orientation was observed');
+    result.orientation = orientationProof;
+    result.actions.push('uphill-pitch');
+
+    const selectedBeforePause = await page.evaluate(() => {
+      const snapshot = window.__gbpViewer.snapshot();
+      return snapshot.robots.find((robot) => robot.robot_id === 0) ?? null;
+    });
+    if (!selectedBeforePause) throw new Error('Robot 0 disappeared before pause');
+    await page.getByTestId('pause-resume').click();
+    await page.getByRole('button', { name: 'Resume simulation' }).waitFor();
+    await page.waitForTimeout(250);
+    const pauseStart = await page.evaluate(() => {
+      const snapshot = window.__gbpViewer.snapshot();
+      return {
+        robot: snapshot.robots.find((robot) => robot.robot_id === 0) ?? null,
+        paused: snapshot.paused,
+        lastFrameAt: snapshot.metrics.lastFrameAt,
+      };
+    });
+    await page.waitForTimeout(700);
+    const pauseEnd = await page.evaluate(() => {
+      const snapshot = window.__gbpViewer.snapshot();
+      return {
+        robot: snapshot.robots.find((robot) => robot.robot_id === 0) ?? null,
+        paused: snapshot.paused,
+        lastFrameAt: snapshot.metrics.lastFrameAt,
+      };
+    });
+    if (!pauseStart.robot || !pauseEnd.robot) throw new Error('Robot state missing while paused');
+    if (!pauseStart.paused || !pauseEnd.paused) throw new Error('Viewer did not enter paused state');
+    if (pauseStart.lastFrameAt !== pauseEnd.lastFrameAt) {
+      throw new Error('Robot telemetry continued during the pause quiet window');
     }
-    return null;
-  });
-  await page.getByTestId('simulation-pace').selectOption('1');
-  if (!orientationProof) throw new Error('No uphill robot orientation was observed');
-  result.orientation = orientationProof;
-  result.actions.push('uphill-pitch');
+    if (pauseStart.robot.position_s !== pauseEnd.robot.position_s) {
+      throw new Error('Robot position changed during the pause quiet window');
+    }
+    result.pause = { start: pauseStart, end: pauseEnd, quietWindowMs: 700 };
+    result.actions.push('pause-quiet-window');
 
-  const selectedBeforePause = await page.evaluate(() => {
-    const snapshot = window.__gbpViewer.snapshot();
-    return snapshot.robots.find((robot) => robot.robot_id === 0) ?? null;
-  });
-  if (!selectedBeforePause) throw new Error('Robot 0 disappeared before pause');
-  await page.getByTestId('pause-resume').click();
-  await page.getByRole('button', { name: 'Resume simulation' }).waitFor();
-  await page.waitForTimeout(250);
-  const pauseStart = await page.evaluate(() => {
-    const snapshot = window.__gbpViewer.snapshot();
-    return {
-      robot: snapshot.robots.find((robot) => robot.robot_id === 0) ?? null,
-      paused: snapshot.paused,
-      lastFrameAt: snapshot.metrics.lastFrameAt,
-    };
-  });
-  await page.waitForTimeout(700);
-  const pauseEnd = await page.evaluate(() => {
-    const snapshot = window.__gbpViewer.snapshot();
-    return {
-      robot: snapshot.robots.find((robot) => robot.robot_id === 0) ?? null,
-      paused: snapshot.paused,
-      lastFrameAt: snapshot.metrics.lastFrameAt,
-    };
-  });
-  if (!pauseStart.robot || !pauseEnd.robot) throw new Error('Robot state missing while paused');
-  if (!pauseStart.paused || !pauseEnd.paused) throw new Error('Viewer did not enter paused state');
-  if (pauseStart.lastFrameAt !== pauseEnd.lastFrameAt) {
-    throw new Error('Robot telemetry continued during the pause quiet window');
+    await page.getByTestId('pause-resume').click();
+    await page.waitForFunction(
+      (start) => {
+        const robot = window.__gbpViewer
+          .snapshot()
+          .robots
+          .find((candidate) => candidate.robot_id === 0);
+        if (!robot) return false;
+        const [x, y, z] = robot.pos_3d;
+        const [startX, startY, startZ] = start.pos;
+        return Math.hypot(x - startX, y - startY, z - startZ) > 0.03;
+      },
+      { pos: pauseEnd.robot.pos_3d },
+      { timeout: 8_000 },
+    );
+    const resumed = await page.evaluate(() => window.__gbpViewer.snapshot());
+    result.resumed = resumed;
+    result.actions.push('resume-motion');
+    await page.screenshot({ path: path.join(output, 'viewer-resumed.png'), fullPage: true });
+
+    const factorsBefore = await page.getByTestId('layer-factors').getAttribute('aria-pressed');
+    await page.getByTestId('layer-factors').click();
+    const factorsAfter = await page.getByTestId('layer-factors').getAttribute('aria-pressed');
+    if (factorsBefore === factorsAfter) throw new Error('Factor layer did not toggle');
+    await page.getByTestId('layer-factors').click();
+    result.layers = { factorsBefore, factorsAfter };
+    result.actions.push('toggle-factor-layer');
   }
-  if (pauseStart.robot.position_s !== pauseEnd.robot.position_s) {
-    throw new Error('Robot position changed during the pause quiet window');
-  }
-  result.pause = { start: pauseStart, end: pauseEnd, quietWindowMs: 700 };
-  result.actions.push('pause-quiet-window');
-
-  await page.getByTestId('pause-resume').click();
-  await page.waitForFunction(
-    (start) => {
-      const robot = window.__gbpViewer
-        .snapshot()
-        .robots
-        .find((candidate) => candidate.robot_id === 0);
-      if (!robot) return false;
-      const [x, y, z] = robot.pos_3d;
-      const [startX, startY, startZ] = start.pos;
-      return Math.hypot(x - startX, y - startY, z - startZ) > 0.03;
-    },
-    { pos: pauseEnd.robot.pos_3d },
-    { timeout: 8_000 },
-  );
-  const resumed = await page.evaluate(() => window.__gbpViewer.snapshot());
-  result.resumed = resumed;
-  result.actions.push('resume-motion');
-  await page.screenshot({ path: path.join(output, 'viewer-resumed.png'), fullPage: true });
-
-  const factorsBefore = await page.getByTestId('layer-factors').getAttribute('aria-pressed');
-  await page.getByTestId('layer-factors').click();
-  const factorsAfter = await page.getByTestId('layer-factors').getAttribute('aria-pressed');
-  if (factorsBefore === factorsAfter) throw new Error('Factor layer did not toggle');
-  await page.getByTestId('layer-factors').click();
-  result.layers = { factorsBefore, factorsAfter };
-  result.actions.push('toggle-factor-layer');
 
   await page.getByTestId('camera-top').click();
   result.actions.push('camera-top');
@@ -161,6 +164,88 @@ try {
   await page.getByTestId('camera-follow').click();
   await page.getByTestId('camera-reset').click();
   result.actions.push('camera-perspective-follow-reset');
+
+  const resetBaseline = await page.evaluate(() => window.__gbpViewer.camera());
+  const canvas = page.getByTestId('fleet-canvas');
+  await canvas.focus();
+  await page.keyboard.press('c');
+  await page.waitForFunction(
+    () => window.__gbpViewer.camera().mode === 'pan'
+      && document.querySelector('[data-testid="fleet-canvas"]')?.getAttribute('data-camera-mode') === 'pan',
+  );
+  await page.keyboard.press('c');
+  await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'orbit');
+  await page.keyboard.press('c');
+  await page.waitForFunction(() => window.__gbpViewer.camera().mode === 'pan');
+  result.actions.push('keypress-camera-mode-toggle');
+
+  await page.getByTestId('simulation-pace').focus();
+  await page.keyboard.press('c');
+  const modeAfterFormFocus = await page.evaluate(() => window.__gbpViewer.camera().mode);
+  if (modeAfterFormFocus !== 'pan') {
+    throw new Error('Camera keyboard input was not ignored for a form control');
+  }
+  result.actions.push('ignore-camera-keypress-in-form-control');
+
+  await canvas.focus();
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(
+    () => window.__gbpViewer.camera().following
+      && window.__gbpViewer.snapshot().selectedRobot === 1,
+  );
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(
+    () => window.__gbpViewer.camera().following
+      && window.__gbpViewer.snapshot().selectedRobot === 0,
+  );
+  result.actions.push('keypress-follow-cycle');
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !window.__gbpViewer.camera().following);
+  if (await page.getByTestId('camera-follow').getAttribute('aria-pressed') !== 'false') {
+    throw new Error('Escape did not exit follow mode');
+  }
+  result.actions.push('keypress-exit-follow');
+
+  const beforePan = await page.evaluate(() => window.__gbpViewer.camera());
+  await page.keyboard.press('d');
+  await page.waitForFunction(
+    (target) => {
+      const next = window.__gbpViewer.camera().target;
+      return Math.hypot(next[0] - target[0], next[1] - target[1], next[2] - target[2]) > 0.001;
+    },
+    beforePan.target,
+  );
+  const afterD = await page.evaluate(() => window.__gbpViewer.camera());
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(
+    (target) => {
+      const next = window.__gbpViewer.camera().target;
+      return Math.hypot(next[0] - target[0], next[1] - target[1], next[2] - target[2]) > 0.001;
+    },
+    afterD.target,
+  );
+  result.actions.push('keypress-pan-wasd-arrow');
+
+  await page.keyboard.press('r');
+  await page.waitForFunction(
+    (baseline) => {
+      const camera = window.__gbpViewer.camera();
+      return camera.mode === 'orbit'
+        && !camera.following
+        && camera.position.every((value, index) => Math.abs(value - baseline.position[index]) < 0.001)
+        && camera.target.every((value, index) => Math.abs(value - baseline.target[index]) < 0.001)
+        && camera.up.every((value, index) => Math.abs(value - baseline.up[index]) < 0.001);
+    },
+    resetBaseline,
+  );
+  const resetByKeyboard = await page.evaluate(() => window.__gbpViewer.camera());
+  result.keyboard = {
+    resetBaseline,
+    modeAfterFormFocus,
+    resetByKeyboard,
+  };
+  result.actions.push('keypress-camera-reset');
 
   if (consoleErrors.length > 0) throw new Error(`Browser console errors: ${consoleErrors.join('; ')}`);
   if (pageErrors.length > 0) throw new Error(`Browser page errors: ${pageErrors.join('; ')}`);
